@@ -15,7 +15,7 @@
   --pf-c-text-primary: 15 23 42;     /* slate-900 */
   --pf-c-text-secondary: 51 65 85;   /* slate-700 */
   --pf-c-text-muted: 100 116 139;    /* slate-500 (AA on white) */
-  --pf-c-accent: 249 115 22;         /* brand orange #f97316 */
+  --pf-c-accent: var(--brand-500);   /* brand accent (see palettes below) */
   --pf-c-success: 34 197 94;         /* green-500 */
   --pf-c-warning: 245 158 11;        /* amber-500 */
   --pf-c-danger: 239 68 68;          /* red-500 */
@@ -65,4 +65,93 @@
    utility, so hover:/focus: color classes still win. Dark mode is untouched. */
 :where(html:not(.dark)) .text-slate-400 {
   color: rgb(100 116 139); /* slate-500 */
+}
+
+/* ==========================================================
+   Brand palettes (trial). Tailwind's `orange-*` scale and pf-accent read these,
+   so switching <html data-palette="…"> recolors the whole brand accent.
+   ========================================================== */
+:root, [data-palette="orange"] {
+  --brand-50: 255 247 237;
+  --brand-100: 255 237 213;
+  --brand-200: 254 215 170;
+  --brand-300: 253 186 116;
+  --brand-350: 252 166 88;
+  --brand-400: 251 146 60;
+  --brand-500: 249 115 22;
+  --brand-600: 234 88 12;
+  --brand-700: 194 65 12;
+  --brand-800: 154 52 18;
+  --brand-900: 124 45 18;
+  --brand-950: 67 20 7;
+}
+[data-palette="royal"] {
+  --brand-50: 238 243 255;
+  --brand-100: 220 229 253;
+  --brand-200: 191 208 251;
+  --brand-300: 147 176 247;
+  --brand-350: 122 156 244;
+  --brand-400: 97 137 241;
+  --brand-500: 47 91 234;
+  --brand-600: 36 73 209;
+  --brand-700: 30 58 169;
+  --brand-800: 30 52 136;
+  --brand-900: 30 47 108;
+  --brand-950: 21 29 66;
+}
+[data-palette="teal"] {
+  --brand-50: 240 253 250;
+  --brand-100: 204 251 241;
+  --brand-200: 153 246 228;
+  --brand-300: 94 234 212;
+  --brand-350: 69 223 201;
+  --brand-400: 45 212 191;
+  --brand-500: 20 184 166;
+  --brand-600: 13 148 136;
+  --brand-700: 15 118 110;
+  --brand-800: 17 94 89;
+  --brand-900: 19 78 74;
+  --brand-950: 4 47 46;
+}
+[data-palette="violet"] {
+  --brand-50: 245 243 255;
+  --brand-100: 237 233 254;
+  --brand-200: 221 214 254;
+  --brand-300: 196 181 253;
+  --brand-350: 181 160 251;
+  --brand-400: 167 139 250;
+  --brand-500: 139 92 246;
+  --brand-600: 124 58 237;
+  --brand-700: 109 40 217;
+  --brand-800: 91 33 182;
+  --brand-900: 76 29 149;
+  --brand-950: 46 16 101;
+}
+[data-palette="crimson"] {
+  --brand-50: 255 241 242;
+  --brand-100: 255 228 230;
+  --brand-200: 254 205 211;
+  --brand-300: 253 164 175;
+  --brand-350: 252 138 154;
+  --brand-400: 251 113 133;
+  --brand-500: 244 63 94;
+  --brand-600: 225 29 72;
+  --brand-700: 190 18 60;
+  --brand-800: 159 18 57;
+  --brand-900: 136 19 55;
+  --brand-950: 76 5 25;
+}
+[data-palette="emerald"] {
+  --brand-50: 236 253 245;
+  --brand-100: 209 250 229;
+  --brand-200: 167 243 208;
+  --brand-300: 110 231 183;
+  --brand-350: 81 221 168;
+  --brand-400: 52 211 153;
+  --brand-500: 16 185 129;
+  --brand-600: 5 150 105;
+  --brand-700: 4 120 87;
+  --brand-800: 6 95 70;
+  --brand-900: 6 78 59;
+  --brand-950: 2 44 34;
 }

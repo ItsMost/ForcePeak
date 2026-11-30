@@ -40,7 +40,10 @@ export default {
         indigo: { 650: '#493fd8' },
         amber: { 450: '#f8af18', 650: '#c76508' },
         red: { 650: '#cb2121' },
-        orange: { 350: '#fca658' },
+        // Brand scale: driven by --brand-* CSS variables (see palettes in src/index.css).
+        orange: Object.fromEntries(
+          [50, 100, 200, 300, 350, 400, 500, 600, 700, 800, 900, 950].map((n) => [n, `rgb(var(--brand-${n}) / <alpha-value>)`]),
+        ),
       },
       spacing: {
         0.2: '0.05rem',
