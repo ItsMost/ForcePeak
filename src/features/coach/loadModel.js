@@ -34,6 +34,9 @@ const SUB_TIER = {
   acceleration_mechanics: 4, resisted_sprints: 4, max_velocity_wickets: 5, technical_drills: 1,
   // trunk
   rotational_power: 2, dynamic_rotational: 2,
+  // added sub-groups
+  single_leg_plyo: 4, change_of_direction: 4, approach_jumps: 5, tempo_conditioning: 1, posterior_chain: 2,
+  hamstring_prehab: 2, groin_adductor: 1, foot_shin: 1,
 };
 const CAT_TIER = {
   max_strength_lower: 3, max_strength_upper: 2, rofd_ballistics: 4, elasticity_plyo: 3,

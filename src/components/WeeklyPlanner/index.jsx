@@ -4331,7 +4331,7 @@ export default function WeeklyPlanner({ onLogout }) {
       {currentView === 'dashboard' ? (
         renderDashboard()
       ) : (
-        <div className="flex flex-col md:flex-row w-full h-[calc(100vh-64px)] overflow-hidden relative print:h-auto print:overflow-visible bg-[#F5F5F5] dark:bg-[#0a0a0a]">
+        <div className="flex flex-col md:flex-row md:items-start w-full md:min-h-[calc(100vh-64px)] relative print:h-auto print:overflow-visible bg-[#F5F5F5] dark:bg-[#0a0a0a]">
         
         <Sidebar 
           isPreviewMode={isPreviewMode} setIsPreviewMode={setIsPreviewMode} 
@@ -4347,7 +4347,7 @@ export default function WeeklyPlanner({ onLogout }) {
           isFourWeekView={currentView === 'four_week'}
           onToggleFourWeekView={() => setCurrentView(currentView === 'four_week' ? 'planner' : 'four_week')}
           onOpenWelcomePack={() => setWelcomePackModal({ isOpen: true, langMode: 'mix' })}
-        />        <div className={`flex-1 overflow-x-auto overflow-y-auto pb-24 md:pb-0 relative scroll-smooth w-full transition-all duration-300 ${showLibrary ? 'md:mr-80' : ''}`}>
+        />        <div className={`flex-1 min-w-0 overflow-x-auto pb-24 md:pb-6 relative w-full transition-all duration-300 ${showLibrary ? 'md:mr-[332px]' : ''}`}>
           
           {currentView === 'four_week' ? (
             renderFourWeekView()

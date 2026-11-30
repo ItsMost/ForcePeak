@@ -117,7 +117,8 @@ export const SUBCATEGORIES = {
     bilateral_squat: 'Bilateral Squat',
     bilateral_hinge: 'Bilateral Hinge / Pull',
     unilateral: 'Unilateral / Split Stance',
-    eccentric_tempo: 'Eccentric & Accentuated'
+    eccentric_tempo: 'Eccentric & Accentuated',
+    posterior_chain: 'Posterior Chain & Hip Thrust'
   },
   max_strength_upper: {
     all: 'All Upper Body',
@@ -137,7 +138,8 @@ export const SUBCATEGORIES = {
     extensive_pogo: 'Extensive Ankle & Pogos',
     intensive_depth: 'Depth Jumps & Drop Jumps',
     horizontal_bounds: 'Bounding & Broad Jumps',
-    hurdle_complex: 'Hurdle Hops & Rapid Transitions'
+    hurdle_complex: 'Hurdle Hops & Rapid Transitions',
+    single_leg_plyo: 'Single-Leg Plyos'
   },
   isometric_tendon: {
     all: 'All Isometrics',
@@ -150,7 +152,10 @@ export const SUBCATEGORIES = {
     acceleration_mechanics: 'Acceleration & Wall Drills',
     resisted_sprints: 'Heavy Sled & Resisted Runs',
     max_velocity_wickets: 'Max Velocity & Wickets',
-    technical_drills: 'A-Skips & Fast Leg Cycles'
+    technical_drills: 'A-Skips & Fast Leg Cycles',
+    change_of_direction: 'Change of Direction & Agility',
+    approach_jumps: 'Approach & Sport-Specific Jumps',
+    tempo_conditioning: 'Tempo Runs & Conditioning'
   },
   trunk_rotation: {
     all: 'All Trunk & Core',
@@ -165,7 +170,10 @@ export const SUBCATEGORIES = {
     hip_mobility: 'Hip Flow & 90/90',
     ankle_dorsiflexion: 'Ankle Mobility',
     thoracic_shoulder: 'Thoracic & Shoulder Openers',
-    glute_rotator_activation: 'Glute & Cuff Activation'
+    glute_rotator_activation: 'Glute & Cuff Activation',
+    hamstring_prehab: 'Hamstring (Nordics & Bridges)',
+    groin_adductor: 'Groin & Adductors',
+    foot_shin: 'Foot, Shin & Calf'
   },
   // Backward compatibility legacy mappings
   core: {
