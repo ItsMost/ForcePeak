@@ -24,6 +24,9 @@ import { useCoachWeekData } from '../../features/coach/useCoachWeekData.js';
 import { restrictionFor as findRestriction } from '../../features/coach/coachApi.js';
 import CoachBar from '../../features/coach/CoachBar.jsx';
 import DayCoachTools from '../../features/coach/DayCoachTools.jsx';
+import DayLoadFooter from '../../features/coach/DayLoadFooter.jsx';
+import LoadInfoDialog from '../../features/coach/LoadInfoDialog.jsx';
+import { dayLoad as plannedDayLoad } from '../../features/coach/loadModel';
 const ProgressionModal = lazy(() => import('../../features/coach/ProgressionModal.jsx'));
 const AthleteToolsModal = lazy(() => import('../../features/coach/AthleteToolsModal.jsx'));
 const TodayPanel = lazy(() => import('../../features/coach/TodayPanel.jsx'));
@@ -116,6 +119,8 @@ export default function WeeklyPlanner({ onLogout }) {
     return DAYS_OF_WEEK.includes(todayName) ? todayName : 'Saturday';
   });
   const [fourWeekData, setFourWeekData] = useState([]);
+  const [prevWeekLoads, setPrevWeekLoads] = useState([]);
+  const [showLoadInfo, setShowLoadInfo] = useState(false);
   const [deployments, setDeployments] = useState([]);
 
   const { isOnline, syncStatus, setSyncStatus } = useOfflineSync(handleToast);
@@ -1039,6 +1044,27 @@ export default function WeeklyPlanner({ onLogout }) {
     const avgIntensity = validIntensityCount > 0 ? Math.round(sumIntensity / validIntensityCount) : 0; 
     return { totalExercises, totalVolumeScore: Math.round(totalVolumeScore), avgIntensity, jumpsVolume, cnsLoad: Math.round(cnsLoad), structuralLoad: Math.round(structuralLoad), totalMeters }; 
   };
+
+  // Read-only: planned load of the 4 weeks BEFORE the shown week, for the week colour (uncoupled ratio).
+  useEffect(() => {
+    let active = true;
+    if (!selectedAthleteId || isTemplateEditing) return undefined;
+    const start = new Date(currentWeekStart); start.setDate(start.getDate() - 28);
+    const end = new Date(currentWeekStart); end.setDate(end.getDate() - 1);
+    supabase.from('agilitylap_workouts').select('workout_date, drills').eq('athlete_id', selectedAthleteId)
+      .gte('workout_date', getDbDateStr(start)).lte('workout_date', getDbDateStr(end))
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const weeks = [0, 0, 0, 0];
+        data.forEach(r => {
+          const [y, m, d] = (r.workout_date || '').split('-').map(Number);
+          const idx = Math.floor((new Date(y, m - 1, d) - start) / (7 * 86400000));
+          if (idx >= 0 && idx < 4) weeks[idx] += plannedDayLoad(r.drills || []).stress;
+        });
+        setPrevWeekLoads(weeks);
+      });
+    return () => { active = false; };
+  }, [selectedAthleteId, currentWeekStart, isTemplateEditing]);
 
   const weeklyStats = useMemo(() => {
     let totalLoad = 0; let sumIntensities = 0; let countIntDays = 0; 
@@ -2824,6 +2850,7 @@ export default function WeeklyPlanner({ onLogout }) {
           {showSend && <SendWorkoutModal open onClose={() => setShowSend(false)} athlete={selectedAthlete} whatsapp={coach.contact?.whatsapp} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} onToast={handleToast} />}
         </Suspense>
       )}
+      <LoadInfoDialog open={showLoadInfo} onClose={() => setShowLoadInfo(false)} />
       {toastMessage && ( <div className="fixed bottom-20 md:bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[200] animate-[bounce_0.3s_ease-out] print:hidden"><Check className="w-5 h-5 text-green-400" /><span className="font-medium text-sm">{toastMessage}</span></div> )}
       {showProfileModal && selectedAthlete && ( <Suspense fallback={null}><AthleteProfileModal athlete={selectedAthlete} onClose={() => setShowProfileModal(false)} onSave={handleSaveProfile} onDelete={handleDeleteAthlete} /></Suspense> )}
       {showPeriodizationPlanner && (
@@ -4371,7 +4398,8 @@ export default function WeeklyPlanner({ onLogout }) {
               coach={coach}
               days={DAYS_OF_WEEK}
               schedule={schedule}
-              dayTitles={dayTitles}
+              prevWeekLoads={prevWeekLoads}
+              onShowLoadInfo={() => setShowLoadInfo(true)}
               onOpenTools={() => setShowCoachTools(true)}
               onOpenProgression={() => setShowProgression(true)}
               onOpenToday={() => setShowToday(true)}
@@ -4383,8 +4411,6 @@ export default function WeeklyPlanner({ onLogout }) {
             {DAYS_OF_WEEK.map((day, index) => {
               const fullDateStr = isTemplateEditing ? "Training Day" : weekDatesFull[index].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
               const dayDrills = schedule[day] || [];
-              const dayStats = calculateDayVolume(dayDrills);
-              const dayCnsPct = (dayStats.cnsLoad + dayStats.structuralLoad) > 0 ? Math.round((dayStats.cnsLoad / (dayStats.cnsLoad + dayStats.structuralLoad)) * 100) : 0;
 
               return (
               <div key={day} className="flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0">
@@ -4445,7 +4471,7 @@ export default function WeeklyPlanner({ onLogout }) {
                     )}
                   </div>
                   {!isTemplateEditing && weekDatesFull[index] && (
-                    <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} title={dayTitles[day] || ''} onChangeTitle={(t) => handleDayTitleChange(day, t)} readOnly={isPreviewMode} compact />
+                    <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} drills={schedule[day] || []} compact />
                   )}
                 </div>
 
@@ -4489,35 +4515,7 @@ export default function WeeklyPlanner({ onLogout }) {
                     </div>
                   )}
 
-                  {schedule[day].length > 0 && !isPreviewMode && (
-                    <div className="mt-4 p-2 bg-white dark:bg-slate-800 rounded-xl border shadow-sm space-y-2 daily-summary">
-                      <div className="flex justify-between items-center text-[10px] sm:text-xs font-bold flex-wrap gap-y-1">
-                        <div className="flex flex-col items-center text-slate-400"><span className="text-[10px] uppercase">Drills</span><span>{dayStats.totalExercises}</span></div>
-                        <div className="w-px h-5 bg-slate-200"></div>
-                        <div className="flex flex-col items-center text-blue-500"><span className="text-blue-400 text-[10px] uppercase">Intensity</span><span>{dayStats.avgIntensity}%</span></div>
-                        <div className="w-px h-5 bg-slate-200"></div>
-                        <div className="flex flex-col items-center text-orange-500"><span className="text-orange-400 text-[10px] uppercase">Load</span><span>{dayStats.totalVolumeScore}</span></div>
-                        {dayStats.jumpsVolume > 0 && (
-                          <>
-                            <div className="w-px h-5 bg-slate-200"></div>
-                            <div className="flex flex-col items-center text-amber-500"><span className="text-amber-400 text-[10px] uppercase">Jumps</span><span>{dayStats.jumpsVolume}</span></div>
-                          </>
-                        )}
-                        {dayStats.totalMeters > 0 && (
-                          <>
-                            <div className="w-px h-5 bg-slate-200"></div>
-                            <div className="flex flex-col items-center text-blue-600"><span className="text-blue-400 text-[10px] uppercase">Run</span><span>{dayStats.totalMeters}m</span></div>
-                          </>
-                        )}
-                      </div>
-                      {dayStats.cnsLoad + dayStats.structuralLoad > 0 && (
-                        <div className="w-full h-1 bg-slate-100 rounded-full flex overflow-hidden">
-                          <div className="h-full bg-amber-400" style={{ width: `${dayCnsPct}%` }} />
-                          <div className="h-full bg-blue-500" style={{ width: `${100 - dayCnsPct}%` }} />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {!isPreviewMode && <DayLoadFooter drills={schedule[day] || []} log={!isTemplateEditing && weekDatesFull[index] ? coach.logsByDate?.[getDbDateStr(weekDatesFull[index])] : null} />}
                 </div>
               </div>
             )})}
@@ -4617,8 +4615,6 @@ export default function WeeklyPlanner({ onLogout }) {
               const index = DAYS_OF_WEEK.indexOf(day);
               const fullDateStr = isTemplateEditing ? "Training Day" : weekDatesFull[index]?.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }) || '';
               const dayDrills = schedule[day] || [];
-              const dayStats = calculateDayVolume(dayDrills);
-              const dayCnsPct = (dayStats.cnsLoad + dayStats.structuralLoad) > 0 ? Math.round((dayStats.cnsLoad / (dayStats.cnsLoad + dayStats.structuralLoad)) * 100) : 0;
 
               return (
                 <div className={`rounded-3xl p-5 border shadow-md space-y-5 animate-fadeIn transition-all duration-300 ${
@@ -4682,7 +4678,7 @@ export default function WeeklyPlanner({ onLogout }) {
                       />
                     </div>
                     {!isTemplateEditing && weekDatesFull[index] && (
-                      <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} title={dayTitles[day] || ''} onChangeTitle={(t) => handleDayTitleChange(day, t)} readOnly={isPreviewMode} compact />
+                      <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} drills={schedule[day] || []} compact />
                     )}
                   </div>
 
@@ -4738,50 +4734,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   </div>
 
                   {/* Active Day Stats Summary Card */}
-                  {dayDrills.length > 0 && !isPreviewMode && (
-                    <div className="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700/50 rounded-2xl space-y-3">
-                      <h5 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Day Load Summary</h5>
-                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                          <span className="text-[10px] uppercase font-black text-slate-400">Drills</span>
-                          <span className="text-base font-black text-slate-800 dark:text-white mt-0.5">{dayStats.totalExercises}</span>
-                        </div>
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                          <span className="text-[10px] uppercase font-black text-blue-400">Intensity</span>
-                          <span className="text-base font-black text-blue-600 dark:text-blue-400 mt-0.5">{dayStats.avgIntensity}%</span>
-                        </div>
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                          <span className="text-[10px] uppercase font-black text-orange-400">Load</span>
-                          <span className="text-base font-black text-orange-600 dark:text-orange-500 mt-0.5">{dayStats.totalVolumeScore}</span>
-                        </div>
-                        {dayStats.jumpsVolume > 0 && (
-                          <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                            <span className="text-[10px] uppercase font-black text-amber-400">Jumps</span>
-                            <span className="text-base font-black text-amber-600 dark:text-amber-500 mt-0.5">{dayStats.jumpsVolume}</span>
-                          </div>
-                        )}
-                        {dayStats.totalMeters > 0 && (
-                          <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                            <span className="text-[10px] uppercase font-black text-blue-400">Run</span>
-                            <span className="text-base font-black text-blue-600 dark:text-blue-400 mt-0.5">{dayStats.totalMeters}m</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {dayStats.cnsLoad + dayStats.structuralLoad > 0 && (
-                        <div className="space-y-1">
-                          <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full flex overflow-hidden">
-                            <div className="h-full bg-amber-400" style={{ width: `${dayCnsPct}%` }} />
-                            <div className="h-full bg-blue-500" style={{ width: `${100 - dayCnsPct}%` }} />
-                          </div>
-                          <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                            <span>{dayCnsPct}% CNS (Neurological)</span>
-                            <span>{100 - dayCnsPct}% Structural (Muscular)</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {dayDrills.length > 0 && !isPreviewMode && <DayLoadFooter drills={dayDrills} large />}
                 </div>
               );
             })()}
