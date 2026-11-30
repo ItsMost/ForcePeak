@@ -80,7 +80,7 @@ export default function AthleteProfileModal({ athlete, onClose, onSave, onDelete
             
             {/* Card 1: Full Athlete Name Card */}
             <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl sm:rounded-[24px] border border-slate-200/50 dark:border-slate-800 shadow-sm flex items-center gap-4 sm:gap-5">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl sm:rounded-[20px] bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-lg shadow-orange-500/30 shrink-0">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl sm:rounded-[20px] bg-neutral-900 dark:bg-neutral-700 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-lg shrink-0">
                 {getInitials(formData.name)}
               </div>
               <div className="flex-1 space-y-2.5 sm:space-y-3 min-w-0">
@@ -318,7 +318,7 @@ export default function AthleteProfileModal({ athlete, onClose, onSave, onDelete
             <button 
               type="button"
               onClick={handleSaveClick} 
-              className="px-5 sm:px-8 py-2 sm:py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl shadow-md hover:shadow-lg hover:shadow-orange-500/20 active:scale-95 transition-all font-black text-xs uppercase tracking-wider flex items-center gap-1.5 sm:gap-2"
+              className="px-5 sm:px-8 py-2 sm:py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all font-black text-xs uppercase tracking-wider flex items-center gap-1.5 sm:gap-2"
             >
               <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4"/> Save Changes
             </button>

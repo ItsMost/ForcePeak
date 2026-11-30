@@ -15,9 +15,9 @@
   --pf-bg-surface: rgb(var(--pf-c-surface));     /* Deep slate for header & sidebar */
   --pf-bg-card: rgb(var(--pf-c-card));        /* Midnight slate for card backgrounds */
   --pf-bg-elevated: rgb(var(--pf-c-elevated));    /* Muted slate for active/dropdown states */
-  --pf-bg-input: #0b0f1a;       /* Inset input backgrounds */
+  --pf-bg-input: #111111;       /* Inset input backgrounds */
   --pf-border: rgb(var(--pf-c-border));         /* Deep blue-gray border, very clean and blended */
-  --pf-border-subtle: #0f1522;  /* Subtle divider lines */
+  --pf-border-subtle: #1c1c1c;  /* Subtle divider lines */
   --pf-text-primary: rgb(var(--pf-c-text-primary));   /* Pure white for ultimate legibility */
   --pf-text-secondary: rgb(var(--pf-c-text-secondary)); /* Slate-200, bright gray-blue */
   --pf-text-muted: rgb(var(--pf-c-text-muted));     /* Slate-500, muted gray for labels */
@@ -127,8 +127,8 @@
 .dark input:focus,
 .dark textarea:focus,
 .dark select:focus {
-  border-color: #f97316 !important;
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15) !important;
+  border-color: rgb(var(--pf-c-text-primary)) !important;
+  box-shadow: 0 0 0 2px rgb(var(--pf-c-text-primary) / 0.15) !important;
 }
 
 /* ---- 7. Buttons — softer hover states ---- */
@@ -184,20 +184,20 @@
 .dark .dark\:bg-rose-950\/20    { background-color: rgba(136, 19, 55, 0.08) !important; }
 .dark .dark\:bg-purple-950\/20  { background-color: rgba(88, 28, 135, 0.08) !important; }
 .dark .dark\:bg-amber-950\/20   { background-color: rgba(120, 53, 15, 0.08) !important; }
-.dark .dark\:bg-orange-950\/20  { background-color: rgba(124, 45, 18, 0.08) !important; }
-.dark .dark\:bg-indigo-950\/20  { background-color: rgba(49, 46, 129, 0.08) !important; }
-.dark .dark\:bg-blue-950\/20    { background-color: rgba(23, 37, 84, 0.08) !important; }
+.dark .dark\:bg-orange-950\/20  { background-color: rgb(255 255 255 / 0.03) !important; }
+.dark .dark\:bg-indigo-950\/20  { background-color: rgb(255 255 255 / 0.03) !important; }
+.dark .dark\:bg-blue-950\/20    { background-color: rgb(255 255 255 / 0.03) !important; }
 .dark .dark\:bg-emerald-950\/20 { background-color: rgba(6, 78, 59, 0.08) !important; }
 .dark .dark\:bg-teal-950\/20    { background-color: rgba(19, 78, 74, 0.08) !important; }
 .dark .dark\:bg-slate-950\/20   { background-color: rgba(15, 23, 42, 0.08) !important; }
 
 /* ---- 13. Stats & Badges ---- */
 .dark .dark\:bg-orange-950\/40 {
-  background-color: rgba(124, 45, 18, 0.18) !important;
+  background-color: rgb(255 255 255 / 0.06) !important;
 }
 
 .dark .dark\:bg-blue-950\/40 {
-  background-color: rgba(23, 37, 84, 0.18) !important;
+  background-color: rgb(255 255 255 / 0.06) !important;
 }
 
 .dark .dark\:bg-emerald-950\/40,
@@ -206,7 +206,7 @@
 }
 
 .dark .dark\:bg-indigo-950\/40 {
-  background-color: rgba(49, 46, 129, 0.18) !important;
+  background-color: rgb(255 255 255 / 0.06) !important;
 }
 
 /* Premium Dark Mode Stats Bar Badges Override */
@@ -226,9 +226,9 @@
 
 .dark .text-orange-600.bg-orange-50,
 .dark .text-orange-600.bg-orange-50\/50 {
-  color: #fb923c !important; /* orange-400 */
-  background-color: rgba(124, 45, 18, 0.25) !important;
-  border-color: rgba(251, 146, 60, 0.3) !important;
+  color: rgb(229 229 229) !important;
+  background-color: rgb(255 255 255 / 0.06) !important;
+  border-color: rgb(255 255 255 / 0.12) !important;
 }
 
 .dark .text-red-600.bg-red-50,
@@ -290,13 +290,13 @@
 
 /* ---- 19. Selection Highlight ---- */
 .dark ::selection {
-  background-color: rgba(249, 115, 22, 0.35) !important;
+  background-color: rgb(var(--pf-c-text-primary) / 0.35) !important;
   color: #fff !important;
 }
 
 /* ---- 20. Subtle Glow for Orange Brand Accents ---- */
 .dark .bg-gradient-to-br.from-orange-500 {
-  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3) !important;
+  box-shadow: 0 4px 14px rgb(var(--pf-c-text-primary) / 0.3) !important;
 }
 
 /* ---- 21. Stats Bar Pill Hover ---- */

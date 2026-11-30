@@ -1,18 +1,18 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, Activity, CalendarClock, CopyPlus, Gauge, MessageCircle, Stethoscope, Sun, Wrench } from 'lucide-react';
-import { parseDayType, weekDayTypeWarnings } from './dayType';
-import { acwrZone, plannedLoad } from './load';
+import { AlertTriangle, Activity, CalendarClock, CopyPlus, Gauge, MessageCircle, Smartphone, Stethoscope, Sun, Wrench } from 'lucide-react';
+import { weekDayTypeWarnings } from './dayType';
+import { acwrZone } from './load';
+import { classifyDay, dayLoad, weekZone, ZONE_UI, LOAD_CONFIG } from './loadModel';
 
-const chip = 'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-bold whitespace-nowrap';
+const chip = 'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold whitespace-nowrap';
 const tone = {
-  neutral: 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300',
-  high: 'border-orange-200 dark:border-orange-500/30 bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-300',
-  low: 'border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  ok: 'border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-300',
-  warn: 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  danger: 'border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300',
+  neutral: 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200',
+  ok: 'bg-[#30A46C]/12 text-[#18794E] dark:text-[#4CC38A]',
+  warn: 'bg-[#F5A524]/15 text-[#A35200] dark:text-[#FFCA72]',
+  danger: 'bg-[#E5484D]/12 text-[#C62A2F] dark:text-[#FF8589]',
 };
-const btn = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition-colors whitespace-nowrap';
+const zoneChip = (zone) => `${chip} ${ZONE_UI[zone].bg} ${ZONE_UI[zone].text}`;
+const btn = 'inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold transition-colors whitespace-nowrap';
 
 const fmtDate = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
@@ -20,24 +20,31 @@ const fmtDate = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { d
  * Week summary above the planner: High/Low/Rest rhythm, readiness, load/ACWR, injuries,
  * matches, plus the entry points to the coach tools.
  */
-export default function CoachBar({ coach, days, schedule, dayTitles, onOpenTools, onOpenProgression, onOpenToday, onWhatsApp }) {
-  const types = useMemo(() => Object.fromEntries(days.map(d => [d, parseDayType(dayTitles[d]) || ((schedule[d] || []).length ? null : 'EMPTY')])), [days, dayTitles, schedule]);
+export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], onOpenTools, onOpenProgression, onOpenToday, onWhatsApp, onShowLoadInfo, onOpenAthleteScreen }) {
+  // Day types are worked out from the exercises (see loadModel.js); nothing is written back.
+  const types = useMemo(() => Object.fromEntries(days.map(d => [d, classifyDay(schedule[d] || []).zone])), [days, schedule]);
   const counts = useMemo(() => {
-    const c = { HIGH: 0, LOW: 0, REST: 0 };
-    days.forEach(d => { if (c[types[d]] !== undefined) c[types[d]]++; });
+    const c = { HIGH: 0, MEDIUM: 0, LOW: 0, REST: 0 };
+    days.forEach(d => { c[types[d]]++; });
     return c;
   }, [days, types]);
-  const warnings = useMemo(() => weekDayTypeWarnings(days, types), [days, types]);
-  const planned = useMemo(() => days.reduce((s, d) => s + plannedLoad(schedule[d]), 0), [days, schedule]);
+  const totals = useMemo(() => days.reduce((a, d) => { const l = dayLoad(schedule[d] || []); return { stress: a.stress + l.stress, contacts: a.contacts + l.contacts, sets: a.sets + (schedule[d] || []).reduce((s, x) => s + (parseInt(x.sets, 10) || 0), 0) }; }, { stress: 0, contacts: 0, sets: 0 }), [days, schedule]);
+  const week = weekZone(totals.stress, prevWeekLoads);
+  const r = coach.readiness;
+  const warnings = useMemo(() => {
+    const w = weekDayTypeWarnings(days, types);
+    if (totals.contacts > LOAD_CONFIG.contactsWarn) w.push(`${totals.contacts} foot contacts الأسبوع ده: كتير. الشائع حوالي 100–150 لكل رجل.`);
+    if (r?.level === 'red' && counts.HIGH > 1) w.push(`اللاعب الـ CMJ بتاعه نازل وعنده ${counts.HIGH} أيام High.`);
+    return w;
+  }, [days, types, totals.contacts, r?.level, counts.HIGH]);
 
   if (!coach.enabled) return null;
 
-  const r = coach.readiness;
   const zone = acwrZone(coach.load?.ratio);
   const weekEvents = (coach.myEvents || []).filter(e => e.event_date >= coach.weekStart && e.event_date <= coach.weekEnd);
 
   return (
-    <section className="mx-2 md:mx-4 mt-3 mb-1 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 px-3 py-2.5 print:hidden" dir="ltr">
+    <section className="pf-card mx-2 md:mx-4 mt-3 mb-1 rounded-3xl px-3 py-2.5 print:hidden" dir="ltr">
       {coach.missing && (
         <p className="mb-2 text-[12px] font-bold text-amber-700 dark:text-amber-300" dir="rtl">
           أدوات الكابتن (الاختبارات، الـ RPE، الماتشات، الإصابات) هتشتغل بعد تطبيق ملف الجداول الجديد.
@@ -46,9 +53,12 @@ export default function CoachBar({ coach, days, schedule, dayTitles, onOpenTools
 
       <div className="flex flex-wrap items-center gap-2">
         {/* Rhythm */}
-        <span className={`${chip} ${tone.high}`} title="High days">High {counts.HIGH}</span>
-        <span className={`${chip} ${tone.low}`} title="Low days">Low {counts.LOW}</span>
-        <span className={`${chip} ${tone.neutral}`} title="Rest days">Rest {counts.REST}</span>
+        {['HIGH', 'MEDIUM', 'LOW', 'REST'].map(k => (
+          <span key={k} className={zoneChip(k)} title="بيتحسب أوتوماتيك من تمارين اليوم">
+            <span className={`h-2 w-2 rounded-full ${ZONE_UI[k].dot}`} />{ZONE_UI[k].label} <span className="num">{counts[k]}</span>
+          </span>
+        ))}
+        <span className={`${chip} ${tone.neutral}`}>Planned <span className="num">{totals.sets}</span> sets</span>
 
         {/* Readiness */}
         {r?.level && (
@@ -59,14 +69,16 @@ export default function CoachBar({ coach, days, schedule, dayTitles, onOpenTools
         )}
 
         {/* Load */}
-        <span className={`${chip} ${tone.neutral}`} title="الحِمل المتوقع من البرنامج: عدد الستات × صعوبة نوع التمرين">
-          <Gauge className="w-3.5 h-3.5" /> Planned {Math.round(planned)}
-        </span>
+        <button type="button" onClick={onShowLoadInfo} className={week.zone ? zoneChip(week.zone) : `${chip} ${tone.neutral}`}
+              title="الحِمل المخطط = الحجم × درجة الشدة. اللون = الأسبوع ده ÷ متوسط الـ 4 أسابيع اللي قبله">
+          <Gauge className="w-3.5 h-3.5" /> Load <span className="num">{totals.stress}</span>
+          <span className="opacity-80">· {week.label}{week.ratio != null ? ` (${week.ratio.toFixed(2)})` : ''}</span>
+        </button>
         {coach.weekActual > 0 && (
           <span className={`${chip} ${tone.neutral}`} title="sRPE = RPE × دقائق، مجموع الأسبوع">sRPE {Math.round(coach.weekActual)}</span>
         )}
         {zone && (
-          <span className={`${chip} ${zone === 'danger' ? tone.danger : zone === 'warning' ? tone.warn : zone === 'low' ? tone.low : tone.ok}`}
+          <span className={`${chip} ${zone === 'danger' ? tone.danger : zone === 'warning' ? tone.warn : zone === 'low' ? tone.ok : tone.ok}`}
                 title="ACWR: حِمل آخر 7 أيام ÷ متوسط آخر 4 أسابيع. 0.8–1.3 آمن، فوق 1.5 خطر">
             ACWR {coach.load.ratio.toFixed(2)}
           </span>
@@ -81,16 +93,19 @@ export default function CoachBar({ coach, days, schedule, dayTitles, onOpenTools
 
         <span className="flex-1" />
 
-        <button type="button" onClick={onOpenToday} className={`${btn} bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700`}>
+        <button type="button" onClick={onOpenToday} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
           <Sun className="w-3.5 h-3.5" /> النهارده
         </button>
-        <button type="button" onClick={onOpenTools} className={`${btn} bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700`}>
+        <button type="button" onClick={onOpenAthleteScreen} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
+          <Smartphone className="w-3.5 h-3.5" /> شاشة اللاعب
+        </button>
+        <button type="button" onClick={onOpenTools} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
           <Wrench className="w-3.5 h-3.5" /> أدوات اللاعب
         </button>
-        <button type="button" onClick={onWhatsApp} className={`${btn} bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-500/20`}>
+        <button type="button" onClick={onWhatsApp} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
           <MessageCircle className="w-3.5 h-3.5" /> واتساب
         </button>
-        <button type="button" onClick={onOpenProgression} className={`${btn} bg-orange-500 text-white hover:bg-orange-600`}>
+        <button type="button" onClick={onOpenProgression} className={`${btn} bg-neutral-900 text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200`}>
           <CopyPlus className="w-3.5 h-3.5" /> انسخ للأسبوع الجاي
         </button>
       </div>

@@ -129,7 +129,7 @@ function App() {
         {/* Floating Mobile Control Bar */}
         <header className="bg-pf-surface/95 backdrop-blur-md border-b border-pf-border px-4 py-2.5 sm:px-6 flex items-center justify-between z-50 shrink-0 print:hidden">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-lg shadow-orange-500/20">
+            <div className="w-8 h-8 bg-neutral-900 dark:bg-neutral-700 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-lg">
               PF
             </div>
             <div>
@@ -141,7 +141,7 @@ function App() {
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrintPack}
-              className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md transition-all flex items-center gap-1.5 active:scale-95"
+              className="bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md transition-all flex items-center gap-1.5 active:scale-95"
             >
               <Printer className="w-4 h-4" />
               <span>حفظ / طباعة PDF</span>
@@ -180,14 +180,14 @@ function App() {
         <div className="absolute bottom-[-20%] right-[-20%] w-[60%] h-[60%] rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" />
 
         <div className="w-full max-w-md bg-pf-card border border-pf-border rounded-3xl p-8 shadow-2xl relative z-10 text-center">
-          <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-orange-500/20">
-            <Lock className="w-8 h-8 text-white animate-pulse" />
+          <div className="w-16 h-16 bg-white text-neutral-900 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Lock className="w-7 h-7 text-neutral-900" />
           </div>
 
           <h1 className="text-3xl font-black text-white tracking-widest uppercase">
             PEAK FORCE
           </h1>
-          <p className="text-xs text-orange-500 font-black uppercase tracking-widest mt-1">
+          <p className="text-xs text-neutral-400 font-black uppercase tracking-widest mt-1">
             Performance Lab
           </p>
           <div className="h-px bg-pf-border my-6" />
@@ -220,7 +220,7 @@ function App() {
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 disabled:opacity-60 text-white font-black text-sm uppercase tracking-widest py-4 rounded-2xl shadow-lg shadow-orange-600/10 hover:shadow-orange-600/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              className="w-full bg-white hover:bg-neutral-200 disabled:opacity-60 text-neutral-900 font-black text-sm uppercase tracking-widest py-4 rounded-full active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
               {loggingIn ? (
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

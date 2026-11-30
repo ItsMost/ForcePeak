@@ -20,9 +20,11 @@ export default function TimelineCard({
   isSupersetEnd = false,
   supersetLabel = '',
   supersetGroup = '',
-  restriction = null
+  restriction = null,
+  compact = false
 }) {
   const [showNotes, setShowNotes] = useState(false);
+  const [dropHint, setDropHint] = useState(false);
 
   const safeType = drill.type ? drill.type.toLowerCase() : 'physical';
   const unifiedKey = getUnifiedCategory(drill);
@@ -98,14 +100,16 @@ export default function TimelineCard({
 
   return (
     <div 
-      className={`relative flex gap-2.5 sm:gap-3.5 group cursor-grab active:cursor-grabbing timeline-card print-accent-${safeType} ${supersetClasses}`}
+      className={`relative flex ${compact ? 'gap-0' : 'gap-2.5 sm:gap-3.5'} group cursor-grab active:cursor-grabbing timeline-card print-accent-${safeType} ${supersetClasses}`}
       draggable={!isPreviewMode}
       onDragStart={(e) => onDragStart && onDragStart(e, day, drill, index)}
-      onDragOver={onDragOver}
-      onDrop={(e) => onDrop && onDrop(e, day, index)}
+      onDragOver={(e) => { if (onDragOver) onDragOver(e); if (!dropHint) setDropHint(true); }}
+      onDragLeave={() => setDropHint(false)}
+      onDrop={(e) => { setDropHint(false); if (onDrop) onDrop(e, day, index); }}
     >
+      {dropHint && <div className="pointer-events-none absolute -top-1.5 left-0 right-0 z-30 h-[3px] rounded-full bg-neutral-900 dark:bg-white print:hidden" />}
       {/* Vertical timeline line filament link thread */}
-      {!isLast && (
+      {!isLast && !compact && (
         <div className={`absolute top-8 bottom-0 left-[15px] sm:left-[17px] w-px ${isSuperset && !isSupersetEnd ? `w-[3px] ${sStyle.line}` : 'bg-slate-200 dark:bg-slate-700'} print:bg-slate-300`}></div>
       )}
 
@@ -117,12 +121,12 @@ export default function TimelineCard({
       )}
 
       {/* Category Icon Display Status indicator */}
-      <div className={`relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center bg-white dark:bg-slate-800 shrink-0 print:border-slate-400 shadow-sm ${style.color}`}>
+      <div className={`relative z-10 w-8 h-8 rounded-full border-2 items-center justify-center bg-white dark:bg-slate-800 shrink-0 print:border-slate-400 shadow-sm print:flex ${compact ? 'hidden' : 'flex'} ${style.color}`}>
         {style.icon}
       </div>
 
       {/* Exercise core detailed metadata descriptor block */}
-      <div className="flex-1 min-w-0 bg-white/95 dark:bg-slate-900/95 md:bg-transparent md:dark:bg-transparent p-3 md:p-0 rounded-2xl md:rounded-none border border-slate-200/70 dark:border-slate-800 md:border-0 shadow-xs md:shadow-none transition-all">
+      <div className="flex-1 min-w-0 bg-white/95 dark:bg-slate-900/95 md:bg-neutral-50 md:dark:bg-white/[0.03] p-3 md:p-2.5 rounded-2xl border border-slate-200/70 dark:border-slate-800 md:border-0 shadow-xs md:shadow-none print:bg-transparent print:p-0 transition-all">
         {/* Top Meta Line: Category & Superset + Video Link */}
         <div className="flex items-center justify-between gap-1.5 mb-1.5">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -142,7 +146,7 @@ export default function TimelineCard({
               target="_blank" 
               rel="noreferrer" 
               onClick={(e) => e.stopPropagation()}
-              className="text-orange-500 hover:text-orange-600 p-0.5 rounded transition-transform active:scale-90"
+              className="text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 p-0.5 rounded transition-transform active:scale-90"
               title="Watch Video"
             >
               <Video className="w-3.5 h-3.5" />
@@ -168,32 +172,32 @@ export default function TimelineCard({
           {/* Calculated / Prescribed Weight Capsule */}
           <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
             {hasDirectWeight ? (
-              <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-lg border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
+              <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-full border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
                 {drill.weight} {weightUnit.toUpperCase()}
               </span>
             ) : calculatedWeight ? (
-              <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-lg border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
+              <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-full border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
                 {calculatedWeight} KG
               </span>
             ) : null}
 
             {drill.percentage ? (
-              <span className="px-2 py-0.5 text-[10px] font-black bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 rounded-lg border border-orange-200/50 dark:border-orange-800/40 shadow-xs">
+              <span className="px-2 py-0.5 text-[10px] font-black bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 rounded-full border border-orange-200/50 dark:border-orange-800/40 shadow-xs">
                 {drill.percentage}% 1RM
               </span>
             ) : calculatedIntensityFromDirectWeight ? (
-              <span className="px-2 py-0.5 text-[10px] font-black bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 rounded-lg border border-orange-200/50 dark:border-orange-800/40 shadow-xs">
+              <span className="px-2 py-0.5 text-[10px] font-black bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 rounded-full border border-orange-200/50 dark:border-orange-800/40 shadow-xs">
                 ~{calculatedIntensityFromDirectWeight}% 1RM
               </span>
             ) : null}
 
             {drill.bwRatio && (
-              <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-lg border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
+              <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-full border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
                 {drill.bwRatio}x BW {calculatedBwWeight ? `(${calculatedBwWeight} KG)` : ''}
               </span>
             )}
             {!drill.percentage && !calculatedIntensityFromDirectWeight && calculatedIntensityFromBw && (
-              <span className="px-2 py-0.5 text-[10px] font-black bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 rounded-lg border border-orange-200/50 dark:border-orange-800/40 shadow-xs">
+              <span className="px-2 py-0.5 text-[10px] font-black bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 rounded-full border border-orange-200/50 dark:border-orange-800/40 shadow-xs">
                 {calculatedIntensityFromBw}%
               </span>
             )}
@@ -204,49 +208,49 @@ export default function TimelineCard({
         {(drill.sets || (isMeters ? drill.distance : drill.reps) || drill.rest || drill.details || (drill.meanVelocity || drill.mean_velocity || drill.velocity_target_m_s || drill.targetVelocity) || (drill.peakVelocity || drill.peak_velocity || drill.rpe) || drill.velocityLoss || drill.tempo || drill.focus) && (
           <div className="flex items-center gap-1.5 mt-1 mb-1.5 flex-wrap">
             {(drill.sets || (isMeters ? drill.distance : drill.reps)) && (
-              <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
-                <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-md font-black text-[10px] tracking-wider uppercase border border-slate-200/60 dark:border-slate-700/60">
+              <div className="flex items-center gap-1 flex-wrap min-w-0">
+                <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-full font-black text-[10px] tracking-wider uppercase border border-slate-200/60 dark:border-slate-700/60">
                   {drill.sets || '-'} Sets
                 </span>
                 <span className="text-slate-400 text-[10px] font-black">x</span>
-                <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-md font-black text-[10px] tracking-wider uppercase border border-slate-200/60 dark:border-slate-700/60">
+                <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-full font-black text-[10px] tracking-wider uppercase border border-slate-200/60 dark:border-slate-700/60">
                   {(isMeters ? drill.distance : drill.reps) || '-'} {formatUnit(drill.unit)}
                 </span>
               </div>
             )}
             
             {drill.rest && (
-              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-md font-black text-[10px] tracking-wider uppercase flex items-center gap-1 border border-blue-200/50 dark:border-blue-800/40">
+              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-full font-black text-[10px] tracking-wider uppercase flex items-center gap-1 border border-blue-200/50 dark:border-blue-800/40">
                 <Timer className="w-3 h-3" /> {drill.rest}
               </span>
             )}
 
             {(drill.meanVelocity || drill.mean_velocity || drill.velocity_target_m_s || drill.targetVelocity) && (
-              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-md font-black text-[10px] tracking-wider uppercase flex items-center gap-1 border border-blue-200/50 dark:border-blue-800/40">
+              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-full font-black text-[10px] tracking-wider uppercase flex items-center gap-1 border border-blue-200/50 dark:border-blue-800/40">
                 <Zap className="w-3 h-3 text-blue-500" /> MV: {drill.meanVelocity || drill.mean_velocity || drill.velocity_target_m_s || drill.targetVelocity} m/s
               </span>
             )}
 
             {(drill.peakVelocity || drill.peak_velocity || drill.rpe) && (
-              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-md font-black text-[10px] tracking-wider uppercase flex items-center gap-1 border border-blue-200/50 dark:border-blue-800/40">
+              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-full font-black text-[10px] tracking-wider uppercase flex items-center gap-1 border border-blue-200/50 dark:border-blue-800/40">
                 <Zap className="w-3 h-3 text-blue-500" /> PV: {drill.peakVelocity || drill.peak_velocity || drill.rpe} m/s
               </span>
             )}
 
             {drill.velocityLoss && (
-              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-md font-black text-[10px] tracking-wider uppercase border border-blue-200/50 dark:border-blue-800/40">
+              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 rounded-full font-black text-[10px] tracking-wider uppercase border border-blue-200/50 dark:border-blue-800/40">
                 V Loss: {drill.velocityLoss}
               </span>
             )}
 
             {drill.tempo && (
-              <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 rounded-md font-black text-[10px] tracking-wider uppercase border border-amber-200/50 dark:border-amber-800/40">
+              <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 rounded-full font-black text-[10px] tracking-wider uppercase border border-amber-200/50 dark:border-amber-800/40">
                 T: {drill.tempo}
               </span>
             )}
 
             {drill.focus && (
-              <span className="px-2 py-0.5 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-md font-black text-[10px] tracking-wider uppercase border border-red-200/50 dark:border-red-800/40">
+              <span className="px-2 py-0.5 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-full font-black text-[10px] tracking-wider uppercase border border-red-200/50 dark:border-red-800/40">
                 {drill.focus}
               </span>
             )}
@@ -254,7 +258,7 @@ export default function TimelineCard({
             {drill.details && (
               <button 
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowNotes(!showNotes); }} 
-                className={`px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider uppercase flex items-center gap-1 transition-colors border ${showNotes ? 'bg-orange-100 border-orange-200 text-orange-600 dark:bg-orange-950/30 dark:border-orange-800/40 dark:text-orange-400' : 'bg-slate-100 hover:bg-slate-200 border-slate-200/60 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700/60 text-slate-600 dark:text-slate-350'}`}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase flex items-center gap-1 transition-colors border ${showNotes ? 'bg-orange-100 border-orange-200 text-orange-600 dark:bg-orange-950/30 dark:border-orange-800/40 dark:text-orange-400' : 'bg-slate-100 hover:bg-slate-200 border-slate-200/60 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700/60 text-slate-600 dark:text-slate-350'}`}
               >
                 <ClipboardList className="w-3 h-3" />
                 <span>{showNotes ? 'Hide Cues' : 'Notes'}</span>
@@ -328,7 +332,7 @@ export default function TimelineCard({
             <button 
               type="button"
               onClick={(e) => { e.stopPropagation(); onMoveUp(); }} 
-              className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 active:scale-90 active:text-orange-500 transition-all" 
+              className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 active:scale-90 active:text-neutral-900 transition-all" 
               title="Move Up"
             >
               <ChevronUp className="w-3.5 h-3.5" />
@@ -336,7 +340,7 @@ export default function TimelineCard({
             <button 
               type="button"
               onClick={(e) => { e.stopPropagation(); onMoveDown(); }} 
-              className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 active:scale-90 active:text-orange-500 transition-all" 
+              className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 active:scale-90 active:text-neutral-900 transition-all" 
               title="Move Down"
             >
               <ChevronDown className="w-3.5 h-3.5" />

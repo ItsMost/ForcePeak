@@ -8,7 +8,7 @@ export default function Sidebar({
   onOpenWelcomePack
 }) {
   return (
-    <aside className="hidden md:flex md:relative md:w-16 md:h-full bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex-col items-center justify-between py-4 px-0 z-30 shrink-0 print:hidden overflow-visible transition-colors duration-200">
+    <aside className="pf-card hidden md:flex md:sticky md:top-[76px] md:ml-3 md:mt-3 md:w-14 md:h-[calc(100vh-88px)] rounded-3xl flex-col items-center justify-between py-4 px-0 z-30 shrink-0 print:hidden overflow-visible transition-colors duration-200">
       
       {/* Top/Left Action Tools */}
       <div className="flex flex-row md:flex-col items-center gap-1 sm:gap-3 w-max md:w-full">

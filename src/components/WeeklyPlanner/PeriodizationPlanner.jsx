@@ -1186,7 +1186,7 @@ export default function PeriodizationPlanner({
                   <div className="flex gap-2">
                     <button
                       onClick={() => setShowDeployModal({ isOpen: true, blockId: selectedBlockId, athleteId: athlete?.id || '', startDate: '' })}
-                      className="px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-xl font-black text-xs shadow-md flex items-center gap-1.5"
+                      className="px-4 py-2 bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white rounded-xl font-black text-xs shadow-md flex items-center gap-1.5"
                     >
                       <Play className="w-4 h-4 text-white" /> Deploy Template to Athlete
                     </button>

@@ -122,7 +122,7 @@ export default function ExerciseLibrary({
       {/* Main Drawer Container - Clean Light Theme */}
       <div className={`fixed inset-0 top-0 bottom-0 left-0 right-0 z-[999] h-screen w-screen bg-white dark:bg-slate-900 transition-all duration-300 flex flex-col shadow-2xl rounded-none border-none
         ${showLibrary ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-full opacity-0 pointer-events-none'}
-        md:top-16 md:bottom-auto md:left-auto md:right-0 md:w-96 md:h-[calc(100vh-64px)] md:border-l md:border-slate-200/80 md:dark:border-slate-800 md:rounded-none md:shadow-xl md:opacity-100 md:pointer-events-auto
+        md:top-[76px] md:bottom-auto md:left-auto md:right-3 md:w-80 md:h-[calc(100vh-88px)] md:border md:border-black/5 md:dark:border-white/10 md:rounded-3xl md:overflow-hidden md:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.18)] md:opacity-100 md:pointer-events-auto
         ${showLibrary ? 'md:translate-y-0 md:translate-x-0' : 'md:translate-y-0 md:translate-x-full'}
       `}>
         
@@ -163,19 +163,19 @@ export default function ExerciseLibrary({
       
         {/* Tabs Navigation Switcher */}
         <div className="flex border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-2 gap-1 shrink-0 overflow-x-auto scrollbar-none">
-          <button onClick={() => { setActiveTab('exercises'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-lg transition-all shrink-0 ${activeTab === 'exercises' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
+          <button onClick={() => { setActiveTab('exercises'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-full transition-all shrink-0 ${activeTab === 'exercises' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
             <Layers className="w-3 h-3 shrink-0" /> Exercises
           </button>
-          <button onClick={() => { setActiveTab('days'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-lg transition-all shrink-0 ${activeTab === 'days' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
+          <button onClick={() => { setActiveTab('days'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-full transition-all shrink-0 ${activeTab === 'days' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
             <Sparkles className="w-3 h-3 shrink-0" /> Days
           </button>
-          <button onClick={() => { setActiveTab('templates'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-lg transition-all shrink-0 ${activeTab === 'templates' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
+          <button onClick={() => { setActiveTab('templates'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-full transition-all shrink-0 ${activeTab === 'templates' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
             <Bookmark className="w-3 h-3 shrink-0" /> Weekly
           </button>
-          <button onClick={() => { setActiveTab('programs'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-lg transition-all shrink-0 ${activeTab === 'programs' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
+          <button onClick={() => { setActiveTab('programs'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-full transition-all shrink-0 ${activeTab === 'programs' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
             <CalendarDays className="w-3 h-3 shrink-0" /> Meso
           </button>
-          <button onClick={() => { setActiveTab('macro'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-lg transition-all shrink-0 ${activeTab === 'macro' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
+          <button onClick={() => { setActiveTab('macro'); setSearchQuery(''); }} className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 text-[10px] font-black rounded-full transition-all shrink-0 ${activeTab === 'macro' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>
             <Calendar className="w-3 h-3 shrink-0" /> Macro
           </button>
         </div>
@@ -203,7 +203,7 @@ export default function ExerciseLibrary({
                     <button 
                       key={cat.key} 
                       onClick={() => { setActiveCategory(cat.key); setActiveSubcategory('all'); }} 
-                      className={`px-2.5 py-1 rounded-lg shrink-0 uppercase tracking-wider font-bold transition-all ${
+                      className={`px-3 py-1.5 rounded-full shrink-0 uppercase tracking-wider font-bold transition-all ${
                         isActive 
                           ? 'bg-blue-600 text-white shadow-xs border border-blue-600' 
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
@@ -224,7 +224,7 @@ export default function ExerciseLibrary({
                       <button 
                         key={subKey} 
                         onClick={() => setActiveSubcategory(subKey)} 
-                        className={`px-2 py-0.5 rounded-md shrink-0 uppercase tracking-wider transition-all ${
+                        className={`px-2.5 py-1 rounded-full shrink-0 uppercase tracking-wider transition-all ${
                           isSubActive 
                             ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 shadow-2xs font-black' 
                             : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200/80 dark:bg-slate-850 dark:text-slate-400 dark:border-slate-700'

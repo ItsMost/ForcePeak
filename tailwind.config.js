@@ -3,12 +3,19 @@
 // Design tokens: values live as CSS variables in src/index.css (light on :root, dark on .dark),
 // so one class like `bg-pf-card` works in both themes. Use these for new UI instead of raw slate-*.
 const token = (name) => `rgb(var(--pf-c-${name}) / <alpha-value>)`;
+const accent = Object.fromEntries(
+  [50, 100, 200, 300, 350, 400, 500, 600, 700, 800, 900, 950].map((n) => [n, `rgb(var(--acc-${n}) / <alpha-value>)`]),
+);
 
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Manrope', 'Cairo', 'system-ui', 'sans-serif'],
+        num: ['"Space Grotesk"', 'Manrope', 'sans-serif'],
+      },
       colors: {
         pf: {
           bg: token('bg'),
@@ -25,22 +32,17 @@ export default {
           danger: token('danger'),
           info: token('info'),
         },
-        // In-between shades the code already uses (e.g. slate-850). Midpoint of the two neighbours.
+        // Black-and-white redesign: slate is pure neutral grey, and the old accent hues
+        // (orange / blue / indigo / sky) read CSS variables that resolve to greys (see src/index.css).
         slate: {
-          150: '#eaeff5',
-          250: '#d7dfe9',
-          350: '#b0bccd',
-          450: '#7c8ca2',
-          550: '#56657a',
-          650: '#3d4b5f',
-          750: '#293548',
-          850: '#172033',
+          50: '#fafafa', 100: '#f5f5f5', 150: '#efefef', 200: '#e5e5e5', 250: '#dcdcdc', 300: '#d4d4d4',
+          350: '#bcbcbc', 400: '#a3a3a3', 450: '#8b8b8b', 500: '#737373', 550: '#626262', 600: '#525252',
+          650: '#4a4a4a', 700: '#404040', 750: '#333333', 800: '#262626', 850: '#1c1c1c', 900: '#171717', 950: '#0a0a0a',
         },
+        orange: accent, blue: accent, indigo: accent, sky: accent,
         violet: { 650: '#7531e3', 750: '#6425c8' },
-        indigo: { 650: '#493fd8' },
         amber: { 450: '#f8af18', 650: '#c76508' },
         red: { 650: '#cb2121' },
-        orange: { 350: '#fca658' },
       },
       spacing: {
         0.2: '0.05rem',

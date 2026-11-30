@@ -24,6 +24,11 @@ import { useCoachWeekData } from '../../features/coach/useCoachWeekData.js';
 import { restrictionFor as findRestriction } from '../../features/coach/coachApi.js';
 import CoachBar from '../../features/coach/CoachBar.jsx';
 import DayCoachTools from '../../features/coach/DayCoachTools.jsx';
+import DayLoadFooter from '../../features/coach/DayLoadFooter.jsx';
+import LoadInfoDialog from '../../features/coach/LoadInfoDialog.jsx';
+import PlannedLoadPanel from '../../features/coach/PlannedLoadPanel.jsx';
+import AthleteScreenPreview from '../../features/coach/AthleteScreenPreview.jsx';
+import { dayLoad as plannedDayLoad } from '../../features/coach/loadModel';
 const ProgressionModal = lazy(() => import('../../features/coach/ProgressionModal.jsx'));
 const AthleteToolsModal = lazy(() => import('../../features/coach/AthleteToolsModal.jsx'));
 const TodayPanel = lazy(() => import('../../features/coach/TodayPanel.jsx'));
@@ -116,6 +121,9 @@ export default function WeeklyPlanner({ onLogout }) {
     return DAYS_OF_WEEK.includes(todayName) ? todayName : 'Saturday';
   });
   const [fourWeekData, setFourWeekData] = useState([]);
+  const [prevWeekLoads, setPrevWeekLoads] = useState([]);
+  const [showLoadInfo, setShowLoadInfo] = useState(false);
+  const [showAthleteScreen, setShowAthleteScreen] = useState(false);
   const [deployments, setDeployments] = useState([]);
 
   const { isOnline, syncStatus, setSyncStatus } = useOfflineSync(handleToast);
@@ -1039,6 +1047,27 @@ export default function WeeklyPlanner({ onLogout }) {
     const avgIntensity = validIntensityCount > 0 ? Math.round(sumIntensity / validIntensityCount) : 0; 
     return { totalExercises, totalVolumeScore: Math.round(totalVolumeScore), avgIntensity, jumpsVolume, cnsLoad: Math.round(cnsLoad), structuralLoad: Math.round(structuralLoad), totalMeters }; 
   };
+
+  // Read-only: planned load of the 4 weeks BEFORE the shown week, for the week colour (uncoupled ratio).
+  useEffect(() => {
+    let active = true;
+    if (!selectedAthleteId || isTemplateEditing) return undefined;
+    const start = new Date(currentWeekStart); start.setDate(start.getDate() - 28);
+    const end = new Date(currentWeekStart); end.setDate(end.getDate() - 1);
+    supabase.from('agilitylap_workouts').select('workout_date, drills').eq('athlete_id', selectedAthleteId)
+      .gte('workout_date', getDbDateStr(start)).lte('workout_date', getDbDateStr(end))
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const weeks = [0, 0, 0, 0];
+        data.forEach(r => {
+          const [y, m, d] = (r.workout_date || '').split('-').map(Number);
+          const idx = Math.floor((new Date(y, m - 1, d) - start) / (7 * 86400000));
+          if (idx >= 0 && idx < 4) weeks[idx] += plannedDayLoad(r.drills || []).stress;
+        });
+        setPrevWeekLoads(weeks);
+      });
+    return () => { active = false; };
+  }, [selectedAthleteId, currentWeekStart, isTemplateEditing]);
 
   const weeklyStats = useMemo(() => {
     let totalLoad = 0; let sumIntensities = 0; let countIntDays = 0; 
@@ -2540,7 +2569,7 @@ export default function WeeklyPlanner({ onLogout }) {
     });
 
     return (
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-64px)] bg-[#F4F5F7] dark:bg-slate-900 font-sans" dir="rtl">
+      <div className="flex-1 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-64px)] bg-[#F5F5F5] dark:bg-[#0a0a0a] font-sans" dir="rtl">
         {/* Left Side: Athletes Grid & Filters */}
         <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-6 pb-28 md:pb-8">
           {/* Greeting / Summary Cards */}
@@ -2555,7 +2584,7 @@ export default function WeeklyPlanner({ onLogout }) {
             </div>
             <button
               onClick={() => setShowAddAthleteModal(true)}
-              className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl text-xs font-black shadow-md shadow-orange-500/10 flex items-center gap-2 self-start sm:self-auto transition-all"
+              className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl text-xs font-black shadow-md flex items-center gap-2 self-start sm:self-auto transition-all"
             >
               <UserPlus className="w-4 h-4" /> Add New Athlete
             </button>
@@ -2621,7 +2650,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   >
                     {/* Athlete Details (Left) */}
                     <div className="flex items-center gap-4 min-w-0">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-md shadow-orange-500/10 shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-neutral-900 dark:bg-neutral-700 flex items-center justify-center text-white font-black text-lg shadow-md shrink-0">
                         {athlete.name ? athlete.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : '?'}
                       </div>
                       <div className="min-w-0">
@@ -2732,7 +2761,7 @@ export default function WeeklyPlanner({ onLogout }) {
           <div className="flex flex-col gap-2">
             <button
               onClick={() => setCreateProgramModal({ isOpen: true, name: '', tags: '', weeksChain: [''] })}
-              className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black shadow-md shadow-orange-500/10 flex items-center justify-center gap-1.5 transition-all"
+              className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-1.5 transition-all"
             >
               <Plus className="w-4 h-4" /> Create Meso Block
             </button>
@@ -2805,7 +2834,7 @@ export default function WeeklyPlanner({ onLogout }) {
   };
 
   return (
-    <div className={`min-h-screen w-screen max-w-full overflow-x-hidden font-sans selection:bg-orange-500/30 transition-colors duration-200 ${isDarkMode ? 'dark bg-slate-900 text-slate-100' : 'bg-[#F4F5F7] text-slate-800'} print:bg-white print:text-black pb-16 md:pb-0 ${printMode === 'landscape' ? 'print-mode-landscape' : 'print-mode-portrait'}`}>
+    <div className={`min-h-screen w-screen max-w-full overflow-x-hidden font-sans selection:bg-neutral-900/20 transition-colors duration-200 ${isDarkMode ? 'dark bg-[#0a0a0a] text-neutral-100' : 'bg-[#F5F5F5] text-neutral-900'} print:bg-white print:text-black pb-16 md:pb-0 ${printMode === 'landscape' ? 'print-mode-landscape' : 'print-mode-portrait'}`}>
       
       <ConfirmDeleteModal
         open={!!deleteDialog.open}
@@ -2824,6 +2853,8 @@ export default function WeeklyPlanner({ onLogout }) {
           {showSend && <SendWorkoutModal open onClose={() => setShowSend(false)} athlete={selectedAthlete} whatsapp={coach.contact?.whatsapp} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} onToast={handleToast} />}
         </Suspense>
       )}
+      <LoadInfoDialog open={showLoadInfo} onClose={() => setShowLoadInfo(false)} />
+      {showAthleteScreen && <AthleteScreenPreview open onClose={() => setShowAthleteScreen(false)} athlete={selectedAthlete} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} />}
       {toastMessage && ( <div className="fixed bottom-20 md:bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[200] animate-[bounce_0.3s_ease-out] print:hidden"><Check className="w-5 h-5 text-green-400" /><span className="font-medium text-sm">{toastMessage}</span></div> )}
       {showProfileModal && selectedAthlete && ( <Suspense fallback={null}><AthleteProfileModal athlete={selectedAthlete} onClose={() => setShowProfileModal(false)} onSave={handleSaveProfile} onDelete={handleDeleteAthlete} /></Suspense> )}
       {showPeriodizationPlanner && (
@@ -2896,7 +2927,7 @@ export default function WeeklyPlanner({ onLogout }) {
 
               <button 
                 onClick={() => { setCurrentDate(new Date()); }} 
-                className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-xl shadow-md hover:shadow-lg hover:shadow-orange-500/25 transition-all font-black text-xs uppercase tracking-wider"
+                className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-black text-xs uppercase tracking-wider"
               >
                 Go to Today
               </button>
@@ -3271,7 +3302,7 @@ export default function WeeklyPlanner({ onLogout }) {
               <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-3 flex-1 justify-end">
                 <button 
                   onClick={handlePrintStudioHTML} 
-                  className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
+                  className="px-6 py-2.5 bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
                   Print via Browser (Best for Arabic/Links)
@@ -3393,7 +3424,7 @@ export default function WeeklyPlanner({ onLogout }) {
               </button>
               <button 
                 onClick={() => handlePrintWelcomePack(welcomePackModal.langMode)} 
-                className="px-6 py-2.5 bg-gradient-to-r from-orange-600 to-red-500 hover:from-orange-700 hover:to-red-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2 flex-1"
+                className="px-6 py-2.5 bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2 flex-1"
               >
                 <Sparkles className="w-4 h-4" />
                 Generate
@@ -4044,6 +4075,8 @@ export default function WeeklyPlanner({ onLogout }) {
               <button onClick={() => setShowStatsModal(false)} className="p-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 rounded-full transition-colors"><X className="w-5 h-5 dark:text-white"/></button>
             </div>
             <div className="space-y-6">
+              <PlannedLoadPanel days={DAYS_OF_WEEK} schedule={schedule} prevWeekLoads={prevWeekLoads} />
+              <h4 className="pt-2 text-xs font-black uppercase tracking-wider text-neutral-400">Previous metrics</h4>
               <div className="grid grid-cols-2 gap-4">
                 <div className={`p-4 rounded-2xl border ${weeklyStats.loadColor}`}>
                   <p className="text-xs font-bold uppercase opacity-70 mb-1">Total Weekly Load</p>
@@ -4180,26 +4213,6 @@ export default function WeeklyPlanner({ onLogout }) {
                 )}
               </div>
 
-              {/* Daily Load breakdown */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider">Daily Load Breakdown</h4>
-                <div className="flex items-end justify-between gap-2 h-36 border-b dark:border-slate-700 pb-2">
-                    {weeklyStats.dailyData.map((data, i) => {
-                      const maxLoad = Math.max(...weeklyStats.dailyData.map(d => d.load), 1000); 
-                      const heightPercent = data.load > 0 ? (data.load / maxLoad) * 100 : 0;
-                      return (
-                        <div key={i} className="flex flex-col items-center flex-1 group h-full justify-end">
-                          <div className="text-[10px] font-bold text-slate-400 mb-1">{data.load}</div>
-                          <div className="w-full max-w-[40px] bg-slate-100 dark:bg-slate-900 rounded-t-md relative flex items-end justify-center h-full">
-                            <div className="w-full bg-orange-500 rounded-t-md transition-all duration-700" style={{ height: `${heightPercent}%`, minHeight: data.load > 0 ? '4px' : '0' }}></div>
-                          </div>
-                          <span className="text-[10px] md:text-xs font-bold text-slate-500 mt-2 uppercase">{data.day.substring(0, 3)}</span>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-
             </div>
           </div>
         </div>
@@ -4304,7 +4317,7 @@ export default function WeeklyPlanner({ onLogout }) {
       {currentView === 'dashboard' ? (
         renderDashboard()
       ) : (
-        <div className="flex flex-col md:flex-row w-full h-[calc(100vh-64px)] overflow-hidden relative print:h-auto print:overflow-visible bg-[#F4F5F7] dark:bg-slate-900">
+        <div className="flex flex-col md:flex-row md:items-start w-full md:min-h-[calc(100vh-64px)] relative print:h-auto print:overflow-visible bg-[#F5F5F5] dark:bg-[#0a0a0a]">
         
         <Sidebar 
           isPreviewMode={isPreviewMode} setIsPreviewMode={setIsPreviewMode} 
@@ -4320,7 +4333,7 @@ export default function WeeklyPlanner({ onLogout }) {
           isFourWeekView={currentView === 'four_week'}
           onToggleFourWeekView={() => setCurrentView(currentView === 'four_week' ? 'planner' : 'four_week')}
           onOpenWelcomePack={() => setWelcomePackModal({ isOpen: true, langMode: 'mix' })}
-        />        <div className={`flex-1 overflow-x-auto overflow-y-auto pb-24 md:pb-0 relative scroll-smooth w-full transition-all duration-300 ${showLibrary ? 'md:mr-80' : ''}`}>
+        />        <div className={`flex-1 min-w-0 overflow-x-auto pb-24 md:pb-6 relative w-full transition-all duration-300 ${showLibrary ? 'md:mr-[332px]' : ''}`}>
           
           {currentView === 'four_week' ? (
             renderFourWeekView()
@@ -4371,7 +4384,9 @@ export default function WeeklyPlanner({ onLogout }) {
               coach={coach}
               days={DAYS_OF_WEEK}
               schedule={schedule}
-              dayTitles={dayTitles}
+              prevWeekLoads={prevWeekLoads}
+              onShowLoadInfo={() => setShowLoadInfo(true)}
+              onOpenAthleteScreen={() => setShowAthleteScreen(true)}
               onOpenTools={() => setShowCoachTools(true)}
               onOpenProgression={() => setShowProgression(true)}
               onOpenToday={() => setShowToday(true)}
@@ -4379,20 +4394,18 @@ export default function WeeklyPlanner({ onLogout }) {
             />
           )}
           {/* Desktop/Print Grid Layout */}
-          <div className={`${isMobileView ? 'hidden' : 'hidden md:grid print:grid'} p-2 md:p-4 gap-2 md:gap-4 print-grid-container grid-cols-7 w-full min-w-[1320px] print:min-w-0`}>
+          <div className={`${isMobileView ? 'hidden' : 'hidden md:grid print:grid'} p-2 md:p-4 gap-2 md:gap-4 print-grid-container grid-cols-7 w-full min-w-[1120px] xl:min-w-0 print:min-w-0 ${showLibrary ? 'md:gap-2' : ''}`}>
             {DAYS_OF_WEEK.map((day, index) => {
               const fullDateStr = isTemplateEditing ? "Training Day" : weekDatesFull[index].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
               const dayDrills = schedule[day] || [];
-              const dayStats = calculateDayVolume(dayDrills);
-              const dayCnsPct = (dayStats.cnsLoad + dayStats.structuralLoad) > 0 ? Math.round((dayStats.cnsLoad / (dayStats.cnsLoad + dayStats.structuralLoad)) * 100) : 0;
 
               return (
-              <div key={day} className="flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0">
+              <div key={day} className={`pf-card rounded-3xl ${showLibrary ? 'p-1.5' : 'p-2'} flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0 print:p-0 print:border-0 print:rounded-none`}>
 
-                <div className={`relative mb-4 flex flex-col group border-b pb-3 px-1.5 md:px-2 day-header select-none transition-all duration-300 ${
+                <div className={`relative mb-3 flex flex-col group rounded-[20px] p-2.5 day-header select-none transition-all duration-300 ${
                   completedDays[day] 
-                    ? 'bg-green-500/10 dark:bg-green-500/5 border-green-200 dark:border-green-900/30 rounded-xl pt-2' 
-                    : 'border-slate-200 dark:border-slate-800'
+                    ? 'bg-[#30A46C]/10 ring-1 ring-[#30A46C]/30' 
+                    : 'bg-neutral-100/80 dark:bg-white/[0.04]'
                 }`}>
                   <div className="flex justify-between items-baseline mb-2">
                     <div className="flex items-center gap-1.5">
@@ -4401,8 +4414,8 @@ export default function WeeklyPlanner({ onLogout }) {
                           onClick={() => handleToggleDayCompleted(day)}
                           className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
                             completedDays[day]
-                              ? 'bg-green-500 border-green-500 text-white'
-                              : 'border-slate-300 dark:border-slate-600 hover:border-green-500 bg-white dark:bg-slate-900 text-transparent'
+                              ? 'bg-[#30A46C] border-[#30A46C] text-white'
+                              : 'border-slate-300 dark:border-slate-600 hover:border-neutral-900 bg-white dark:bg-slate-900 text-transparent'
                           }`}
                         >
                           <Check className="w-3 h-3 stroke-[3]" />
@@ -4445,7 +4458,7 @@ export default function WeeklyPlanner({ onLogout }) {
                     )}
                   </div>
                   {!isTemplateEditing && weekDatesFull[index] && (
-                    <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} title={dayTitles[day] || ''} onChangeTitle={(t) => handleDayTitleChange(day, t)} readOnly={isPreviewMode} compact />
+                    <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} drills={schedule[day] || []} compact />
                   )}
                 </div>
 
@@ -4476,48 +4489,21 @@ export default function WeeklyPlanner({ onLogout }) {
                         isSupersetEnd={sProps.isSupersetEnd}
                         supersetLabel={sProps.supersetLabel}
                         supersetGroup={sProps.supersetGroup}
+                        compact={showLibrary && !isMobileView}
                       />
                     );
                   })}
                   
                   {!isPreviewMode && (
                     <div className="flex items-center gap-2 mt-2 group cursor-pointer print:hidden" onClick={() => handleAddExerciseBtn(day)}>
-                      <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-green-100 flex items-center justify-center group-hover:bg-green-200">
-                         <Plus className="w-3 h-3 text-green-600" />
+                      <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center group-hover:bg-neutral-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-neutral-900">
+                         <Plus className="w-3 h-3" />
                       </div>
-                      <span className="text-[11px] md:text-[13px] font-medium text-slate-500 group-hover:text-green-600">Add Exercise</span>
+                      <span className="text-[11px] md:text-[13px] font-semibold text-neutral-500 group-hover:text-neutral-900 dark:group-hover:text-white">Add Exercise</span>
                     </div>
                   )}
 
-                  {schedule[day].length > 0 && !isPreviewMode && (
-                    <div className="mt-4 p-2 bg-white dark:bg-slate-800 rounded-xl border shadow-sm space-y-2 daily-summary">
-                      <div className="flex justify-between items-center text-[10px] sm:text-xs font-bold flex-wrap gap-y-1">
-                        <div className="flex flex-col items-center text-slate-400"><span className="text-[10px] uppercase">Drills</span><span>{dayStats.totalExercises}</span></div>
-                        <div className="w-px h-5 bg-slate-200"></div>
-                        <div className="flex flex-col items-center text-blue-500"><span className="text-blue-400 text-[10px] uppercase">Intensity</span><span>{dayStats.avgIntensity}%</span></div>
-                        <div className="w-px h-5 bg-slate-200"></div>
-                        <div className="flex flex-col items-center text-orange-500"><span className="text-orange-400 text-[10px] uppercase">Load</span><span>{dayStats.totalVolumeScore}</span></div>
-                        {dayStats.jumpsVolume > 0 && (
-                          <>
-                            <div className="w-px h-5 bg-slate-200"></div>
-                            <div className="flex flex-col items-center text-amber-500"><span className="text-amber-400 text-[10px] uppercase">Jumps</span><span>{dayStats.jumpsVolume}</span></div>
-                          </>
-                        )}
-                        {dayStats.totalMeters > 0 && (
-                          <>
-                            <div className="w-px h-5 bg-slate-200"></div>
-                            <div className="flex flex-col items-center text-blue-600"><span className="text-blue-400 text-[10px] uppercase">Run</span><span>{dayStats.totalMeters}m</span></div>
-                          </>
-                        )}
-                      </div>
-                      {dayStats.cnsLoad + dayStats.structuralLoad > 0 && (
-                        <div className="w-full h-1 bg-slate-100 rounded-full flex overflow-hidden">
-                          <div className="h-full bg-amber-400" style={{ width: `${dayCnsPct}%` }} />
-                          <div className="h-full bg-blue-500" style={{ width: `${100 - dayCnsPct}%` }} />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {!isPreviewMode && <DayLoadFooter drills={schedule[day] || []} log={!isTemplateEditing && weekDatesFull[index] ? coach.logsByDate?.[getDbDateStr(weekDatesFull[index])] : null} />}
                 </div>
               </div>
             )})}
@@ -4591,7 +4577,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   <button
                     key={day}
                     onClick={() => setActiveMobileDay(day)}
-                    className={`snap-start shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all duration-300 ${isActive ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/30 scale-105' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-slate-50'}`}
+                    className={`snap-start shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all duration-300 ${isActive ? 'bg-orange-500 border-orange-500 text-white shadow-lg scale-105' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-slate-50'}`}
                   >
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
                       {day.substring(0, 3)}
@@ -4617,8 +4603,6 @@ export default function WeeklyPlanner({ onLogout }) {
               const index = DAYS_OF_WEEK.indexOf(day);
               const fullDateStr = isTemplateEditing ? "Training Day" : weekDatesFull[index]?.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }) || '';
               const dayDrills = schedule[day] || [];
-              const dayStats = calculateDayVolume(dayDrills);
-              const dayCnsPct = (dayStats.cnsLoad + dayStats.structuralLoad) > 0 ? Math.round((dayStats.cnsLoad / (dayStats.cnsLoad + dayStats.structuralLoad)) * 100) : 0;
 
               return (
                 <div className={`rounded-3xl p-5 border shadow-md space-y-5 animate-fadeIn transition-all duration-300 ${
@@ -4637,7 +4621,7 @@ export default function WeeklyPlanner({ onLogout }) {
                             className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all ${
                               completedDays[day]
                                 ? 'bg-green-500 border-green-500 text-white shadow-sm'
-                                : 'border-slate-300 dark:border-slate-600 hover:border-green-500 bg-white dark:bg-slate-900 text-transparent'
+                                : 'border-slate-300 dark:border-slate-600 hover:border-neutral-900 bg-white dark:bg-slate-900 text-transparent'
                             }`}
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -4682,7 +4666,7 @@ export default function WeeklyPlanner({ onLogout }) {
                       />
                     </div>
                     {!isTemplateEditing && weekDatesFull[index] && (
-                      <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} title={dayTitles[day] || ''} onChangeTitle={(t) => handleDayTitleChange(day, t)} readOnly={isPreviewMode} compact />
+                      <DayCoachTools coach={coach} dateStr={getDbDateStr(weekDatesFull[index])} drills={schedule[day] || []} compact />
                     )}
                   </div>
 
@@ -4738,50 +4722,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   </div>
 
                   {/* Active Day Stats Summary Card */}
-                  {dayDrills.length > 0 && !isPreviewMode && (
-                    <div className="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700/50 rounded-2xl space-y-3">
-                      <h5 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Day Load Summary</h5>
-                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                          <span className="text-[10px] uppercase font-black text-slate-400">Drills</span>
-                          <span className="text-base font-black text-slate-800 dark:text-white mt-0.5">{dayStats.totalExercises}</span>
-                        </div>
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                          <span className="text-[10px] uppercase font-black text-blue-400">Intensity</span>
-                          <span className="text-base font-black text-blue-600 dark:text-blue-400 mt-0.5">{dayStats.avgIntensity}%</span>
-                        </div>
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                          <span className="text-[10px] uppercase font-black text-orange-400">Load</span>
-                          <span className="text-base font-black text-orange-600 dark:text-orange-500 mt-0.5">{dayStats.totalVolumeScore}</span>
-                        </div>
-                        {dayStats.jumpsVolume > 0 && (
-                          <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                            <span className="text-[10px] uppercase font-black text-amber-400">Jumps</span>
-                            <span className="text-base font-black text-amber-600 dark:text-amber-500 mt-0.5">{dayStats.jumpsVolume}</span>
-                          </div>
-                        )}
-                        {dayStats.totalMeters > 0 && (
-                          <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-100 dark:border-slate-700/30 flex flex-col items-center">
-                            <span className="text-[10px] uppercase font-black text-blue-400">Run</span>
-                            <span className="text-base font-black text-blue-600 dark:text-blue-400 mt-0.5">{dayStats.totalMeters}m</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {dayStats.cnsLoad + dayStats.structuralLoad > 0 && (
-                        <div className="space-y-1">
-                          <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full flex overflow-hidden">
-                            <div className="h-full bg-amber-400" style={{ width: `${dayCnsPct}%` }} />
-                            <div className="h-full bg-blue-500" style={{ width: `${100 - dayCnsPct}%` }} />
-                          </div>
-                          <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                            <span>{dayCnsPct}% CNS (Neurological)</span>
-                            <span>{100 - dayCnsPct}% Structural (Muscular)</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {dayDrills.length > 0 && !isPreviewMode && <DayLoadFooter drills={dayDrills} large />}
                 </div>
               );
             })()}
@@ -4845,7 +4786,7 @@ export default function WeeklyPlanner({ onLogout }) {
             {/* Top Control Bar */}
             <header className="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between z-50 shrink-0 shadow-lg">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-md">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-neutral-900 dark:bg-neutral-700 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-md">
                   PF
                 </div>
                 <div>
@@ -4861,7 +4802,7 @@ export default function WeeklyPlanner({ onLogout }) {
                       viewerIframeRef.current.contentWindow.print();
                     }
                   }}
-                  className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-black text-xs px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
+                  className="bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white font-black text-xs px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl shadow-lg transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>حفظ / طباعة PDF</span>
