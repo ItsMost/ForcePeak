@@ -16,7 +16,9 @@ export default function DayCoachTools({ coach, dateStr, drills = [], compact }) 
   const { zone, why } = classifyDay(drills);
   const type = zone;
   const z = ZONE_UI[zone];
-  const pct = Math.min(dayLoad(drills).stress / 350, 1) * 100;
+  // Bar fills at 350 points; the label shows the exact same number as the day footer.
+  const stress = dayLoad(drills).stress;
+  const pct = Math.min(stress / 350, 1) * 100;
   const events = coach.eventsByDate?.[dateStr] || [];
   const soonMatch = type === 'HIGH' && [1, 2].some(n => (coach.eventsByDate?.[addDays(dateStr, n)] || []).length);
   const log = coach.logsByDate?.[dateStr];
@@ -26,16 +28,16 @@ export default function DayCoachTools({ coach, dateStr, drills = [], compact }) 
     <div className={`${compact ? 'mt-1.5' : 'mt-2'} print:hidden`} dir="ltr">
     <div className="flex flex-wrap items-center gap-1">
       <span className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-bold ${z.bg} ${z.text}`} title={`Auto: ${why}`}>
-        <span className={`h-2 w-2 rounded-full ${z.dot}`} />{z.label}
+        <span className={`h-2 w-2 rounded-full ${z.dot}`} />{z.label}{drills.length > 0 && <span className="num opacity-80">{stress}</span>}
       </span>
 
       {events.map(e => (
-        <span key={e.id} className="inline-flex items-center gap-1 rounded-md bg-amber-100 dark:bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black text-amber-800 dark:text-amber-300" title={e.notes || ''}>
+        <span key={e.id} className="inline-flex h-6 items-center gap-1 rounded-full bg-neutral-900 px-2.5 text-[11px] font-bold text-white dark:bg-white dark:text-neutral-900" title={e.notes || ''}>
           <CalendarClock className="w-3 h-3" /> {e.title}
         </span>
       ))}
       {soonMatch && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-red-100 dark:bg-red-500/15 px-1.5 py-0.5 text-[10px] font-black text-red-700 dark:text-red-300" title="يوم High قبل ماتش بيوم أو يومين">
+        <span className="inline-flex h-6 items-center gap-1 rounded-full bg-red-100 dark:bg-red-500/15 px-2.5 text-[11px] font-bold text-red-700 dark:text-red-300" title="يوم High قبل ماتش بيوم أو يومين">
           <AlertTriangle className="w-3 h-3" /> قبل ماتش
         </span>
       )}
@@ -83,7 +85,7 @@ function LogDialog({ coach, dateStr, log, onClose }) {
     onClose();
   };
 
-  const field = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-neutral-900/30 dark:focus:ring-white/30';
+  const field = 'w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-neutral-900/30 dark:focus:ring-white/30';
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
       <div className="w-full max-w-xs rounded-3xl bg-white dark:bg-slate-800 p-5 shadow-2xl" onClick={e => e.stopPropagation()} dir="rtl">
