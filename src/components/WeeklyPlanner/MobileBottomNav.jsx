@@ -269,7 +269,7 @@ export default function MobileBottomNav({
                 onClick={() => { setIsPreviewMode(!isPreviewMode); setShowActionsSheet(false); }}
                 className={`flex items-center gap-2.5 p-3 rounded-2xl border transition-all active:scale-95 ${
                   isPreviewMode
-                    ? 'bg-amber-500 text-white border-amber-500'
+                    ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-900 dark:border-white'
                     : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700/60'
                 }`}
               >

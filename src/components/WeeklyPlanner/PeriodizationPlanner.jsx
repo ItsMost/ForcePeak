@@ -1102,7 +1102,7 @@ export default function PeriodizationPlanner({
         {/* Main Header */}
         <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/50 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-neutral-900 dark:bg-white dark:text-neutral-900 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -1343,7 +1343,7 @@ export default function PeriodizationPlanner({
 
                                       <button
                                         onClick={() => handleEditWeekWorkouts(activeMesoPhaseIdx, wIdx)}
-                                        className="w-full py-2 bg-gradient-to-r from-blue-500 to-blue-500 hover:from-blue-600 hover:to-blue-600 text-white rounded-xl font-black text-[11px] shadow-sm flex items-center justify-center gap-1.5"
+                                        className="w-full py-2 bg-neutral-900 hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 text-white rounded-full font-black text-[11px] shadow-sm flex items-center justify-center gap-1.5"
                                       >
                                         <Dumbbell className="w-3.5 h-3.5" /> Edit Week Workouts on Weekly Grid
                                       </button>

@@ -104,7 +104,7 @@ export default function TimelineCard({
       draggable={!isPreviewMode}
       onDragStart={(e) => onDragStart && onDragStart(e, day, drill, index)}
       onDragOver={(e) => { if (onDragOver) onDragOver(e); if (!dropHint) setDropHint(true); }}
-      onDragLeave={() => setDropHint(false)}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropHint(false); }}
       onDrop={(e) => { setDropHint(false); if (onDrop) onDrop(e, day, index); }}
     >
       {dropHint && <div className="pointer-events-none absolute -top-1.5 left-0 right-0 z-30 h-[3px] rounded-full bg-neutral-900 dark:bg-white print:hidden" />}
@@ -131,7 +131,7 @@ export default function TimelineCard({
         <div className="flex items-center justify-between gap-1.5 mb-1.5">
           <div className="flex items-center gap-1.5 flex-wrap">
             {isSuperset && (
-              <span className={`text-[10px] font-black px-1.5 py-0.5 rounded tracking-wider shadow-xs shrink-0 flex items-center gap-0.5 ${sStyle.badge}`}>
+              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full tracking-wider shadow-xs shrink-0 flex items-center gap-0.5 ${sStyle.badge}`}>
                 <Zap className="w-2.5 h-2.5 text-white" /> {supersetLabel}
               </span>
             )}
@@ -146,7 +146,7 @@ export default function TimelineCard({
               target="_blank" 
               rel="noreferrer" 
               onClick={(e) => e.stopPropagation()}
-              className="text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 p-0.5 rounded transition-transform active:scale-90"
+              className="text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 p-0.5 rounded-full transition-transform active:scale-90"
               title="Watch Video"
             >
               <Video className="w-3.5 h-3.5" />
@@ -155,12 +155,12 @@ export default function TimelineCard({
         </div>
 
         {/* Title & Intensity Row */}
-        <div className="flex items-start justify-between gap-2 mb-1.5">
-          <h4 className="text-[13.5px] md:text-[14px] font-bold text-slate-850 dark:text-slate-100 leading-snug">
+        <div className={`flex items-start justify-between gap-x-2 gap-y-1 mb-1.5 ${compact ? 'flex-wrap' : ''}`}>
+          <h4 className="min-w-0 break-words [overflow-wrap:anywhere] text-[13.5px] md:text-[14px] font-bold text-slate-850 dark:text-slate-100 leading-snug" dir="auto">
             {drill.title || "Unnamed Exercise"}
             {restriction && (
               <span
-                className="mt-1 flex items-center gap-1 rounded-md bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 text-[10px] font-black text-red-600 dark:text-red-400 print:hidden"
+                className="mt-1 flex items-center gap-1 rounded-2xl bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 text-[10px] font-black text-red-600 dark:text-red-400 print:hidden"
                 title={restriction.note}
                 dir="auto"
               >
@@ -244,13 +244,13 @@ export default function TimelineCard({
             )}
 
             {drill.tempo && (
-              <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 rounded-full font-black text-[10px] tracking-wider uppercase border border-amber-200/50 dark:border-amber-800/40">
+              <span className="px-2 py-0.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 rounded-full font-black text-[10px] tracking-wider uppercase border border-neutral-200/70 dark:border-neutral-700/60">
                 T: {drill.tempo}
               </span>
             )}
 
             {drill.focus && (
-              <span className="px-2 py-0.5 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-full font-black text-[10px] tracking-wider uppercase border border-red-200/50 dark:border-red-800/40">
+              <span className="max-w-full break-words px-2 py-0.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 rounded-full font-black text-[10px] tracking-wider uppercase border border-neutral-200/70 dark:border-neutral-700/60" dir="auto">
                 {drill.focus}
               </span>
             )}
@@ -269,7 +269,7 @@ export default function TimelineCard({
         
         {/* Collapsible Notes Drawer */}
         {drill.details && showNotes && (
-          <p className="text-[11px] md:text-[12px] font-medium text-slate-600 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-150 dark:border-slate-800/80 leading-tight mt-2 whitespace-pre-line animate-fadeIn">
+          <p className="text-[11px] md:text-[12px] font-medium text-slate-600 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-150 dark:border-slate-800/80 leading-tight mt-2 whitespace-pre-line break-words animate-fadeIn">
             {drill.details}
           </p>
         )}

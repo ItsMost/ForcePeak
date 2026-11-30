@@ -2361,11 +2361,7 @@ export default function WeeklyPlanner({ onLogout }) {
                     <div className="flex-1 px-1 pb-4 space-y-1.5">
                       {drills.length > 0 ? (
                         drills.map((drill, drillIdx) => {
-                          const typeColor = {
-                            'strength': 'text-orange-500', 'power': 'text-red-500', 'physical': 'text-blue-500',
-                            'core': 'text-violet-500', 'mobility': 'text-green-500', 'isometric': 'text-amber-500',
-                            'plyometric': 'text-pink-500', 'conditioning': 'text-cyan-500'
-                          }[(drill.type || 'physical').toLowerCase()] || 'text-blue-500';
+                          const typeColor = 'text-neutral-500 dark:text-neutral-400';
 
                           return (
                             <div key={drill.id || drillIdx} className="relative pb-1.5">
@@ -2375,7 +2371,7 @@ export default function WeeklyPlanner({ onLogout }) {
                               )}
                               <div className="flex items-start gap-2">
                                 {/* Timeline dot */}
-                                <div className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 mt-0.5 ${typeColor.replace('text-', 'border-')} bg-white dark:bg-slate-900`}></div>
+                                <div className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 mt-0.5 border-neutral-400 dark:border-neutral-500 bg-white dark:bg-slate-900`}></div>
                                 {/* Content */}
                                 <div className="flex-1 min-w-0">
                                   <span className={`text-[10px] font-black uppercase tracking-wider block ${typeColor}`}>{(drill.type || 'physical').toUpperCase()}</span>
@@ -2399,7 +2395,7 @@ export default function WeeklyPlanner({ onLogout }) {
                                     {drill.tempo && (
                                       <>
                                         <span className="text-slate-300">•</span>
-                                        <span className="text-amber-600 dark:text-amber-450">T: {drill.tempo}</span>
+                                        <span className="text-neutral-500 dark:text-neutral-400">T: {drill.tempo}</span>
                                       </>
                                     )}
                                     {drill.focus && (
@@ -2839,7 +2835,7 @@ export default function WeeklyPlanner({ onLogout }) {
             {deployments.length > 0 && (
               <div className="mb-5 p-4 bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800 rounded-2xl">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 to-blue-500 flex items-center justify-center">
+                  <div className="w-6 h-6 rounded-full bg-neutral-900 dark:bg-white dark:text-neutral-900 flex items-center justify-center">
                     <BarChart3 className="w-3.5 h-3.5 text-white" />
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Periodization Roadmap</span>
@@ -3211,7 +3207,7 @@ export default function WeeklyPlanner({ onLogout }) {
                 </button>
                 <button 
                   onClick={handlePrintStudioSubmit} 
-                  className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-700 hover:to-blue-700 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
+                  className="px-6 py-2.5 bg-neutral-900 hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 text-white rounded-full shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <FileText className="w-4 h-4" />
                   Download PDF

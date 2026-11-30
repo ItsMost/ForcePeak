@@ -71,11 +71,11 @@ function Sparkline({ points, unit }) {
   const y = (v) => h - pad - ((v - min) / span) * (h - pad * 2);
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(Number(p.value)).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto" role="img" aria-label="تطور الاختبار" dir="ltr">
-      <path d={d} fill="none" stroke="#f97316" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto text-neutral-900 dark:text-white" role="img" aria-label="تطور الاختبار" dir="ltr">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={p.id}>
-          <circle cx={x(i)} cy={y(Number(p.value))} r="3.5" fill="#f97316" />
+          <circle cx={x(i)} cy={y(Number(p.value))} r="3.5" fill="currentColor" />
           {(i === 0 || i === points.length - 1 || points.length <= 6) && (
             <text x={x(i)} y={y(Number(p.value)) - 8} textAnchor="middle" className="fill-slate-500" fontSize="11" fontWeight="700">{Number(p.value)}{unit}</text>
           )}
