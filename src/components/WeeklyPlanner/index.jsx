@@ -2566,7 +2566,7 @@ export default function WeeklyPlanner({ onLogout }) {
     });
 
     return (
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-64px)] bg-[#F4F5F7] dark:bg-slate-900 font-sans" dir="rtl">
+      <div className="flex-1 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-64px)] bg-[#F5F5F5] dark:bg-[#0a0a0a] font-sans" dir="rtl">
         {/* Left Side: Athletes Grid & Filters */}
         <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-6 pb-28 md:pb-8">
           {/* Greeting / Summary Cards */}
@@ -2831,7 +2831,7 @@ export default function WeeklyPlanner({ onLogout }) {
   };
 
   return (
-    <div className={`min-h-screen w-screen max-w-full overflow-x-hidden font-sans selection:bg-orange-500/30 transition-colors duration-200 ${isDarkMode ? 'dark bg-slate-900 text-slate-100' : 'bg-[#F4F5F7] text-slate-800'} print:bg-white print:text-black pb-16 md:pb-0 ${printMode === 'landscape' ? 'print-mode-landscape' : 'print-mode-portrait'}`}>
+    <div className={`min-h-screen w-screen max-w-full overflow-x-hidden font-sans selection:bg-neutral-900/20 transition-colors duration-200 ${isDarkMode ? 'dark bg-[#0a0a0a] text-neutral-100' : 'bg-[#F5F5F5] text-neutral-900'} print:bg-white print:text-black pb-16 md:pb-0 ${printMode === 'landscape' ? 'print-mode-landscape' : 'print-mode-portrait'}`}>
       
       <ConfirmDeleteModal
         open={!!deleteDialog.open}
@@ -4331,7 +4331,7 @@ export default function WeeklyPlanner({ onLogout }) {
       {currentView === 'dashboard' ? (
         renderDashboard()
       ) : (
-        <div className="flex flex-col md:flex-row w-full h-[calc(100vh-64px)] overflow-hidden relative print:h-auto print:overflow-visible bg-[#F4F5F7] dark:bg-slate-900">
+        <div className="flex flex-col md:flex-row w-full h-[calc(100vh-64px)] overflow-hidden relative print:h-auto print:overflow-visible bg-[#F5F5F5] dark:bg-[#0a0a0a]">
         
         <Sidebar 
           isPreviewMode={isPreviewMode} setIsPreviewMode={setIsPreviewMode} 
@@ -4407,18 +4407,18 @@ export default function WeeklyPlanner({ onLogout }) {
             />
           )}
           {/* Desktop/Print Grid Layout */}
-          <div className={`${isMobileView ? 'hidden' : 'hidden md:grid print:grid'} p-2 md:p-4 gap-2 md:gap-4 print-grid-container grid-cols-7 w-full min-w-[1320px] print:min-w-0`}>
+          <div className={`${isMobileView ? 'hidden' : 'hidden md:grid print:grid'} p-2 md:p-4 gap-2 md:gap-4 print-grid-container grid-cols-7 w-full min-w-[1120px] xl:min-w-0 print:min-w-0`}>
             {DAYS_OF_WEEK.map((day, index) => {
               const fullDateStr = isTemplateEditing ? "Training Day" : weekDatesFull[index].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
               const dayDrills = schedule[day] || [];
 
               return (
-              <div key={day} className="flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0">
+              <div key={day} className="pf-card rounded-3xl p-2 flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0 print:p-0 print:border-0 print:rounded-none">
 
-                <div className={`relative mb-4 flex flex-col group border-b pb-3 px-1.5 md:px-2 day-header select-none transition-all duration-300 ${
+                <div className={`relative mb-3 flex flex-col group rounded-[20px] p-2.5 day-header select-none transition-all duration-300 ${
                   completedDays[day] 
-                    ? 'bg-green-500/10 dark:bg-green-500/5 border-green-200 dark:border-green-900/30 rounded-xl pt-2' 
-                    : 'border-slate-200 dark:border-slate-800'
+                    ? 'bg-[#30A46C]/10 ring-1 ring-[#30A46C]/30' 
+                    : 'bg-neutral-100/80 dark:bg-white/[0.04]'
                 }`}>
                   <div className="flex justify-between items-baseline mb-2">
                     <div className="flex items-center gap-1.5">
@@ -4427,8 +4427,8 @@ export default function WeeklyPlanner({ onLogout }) {
                           onClick={() => handleToggleDayCompleted(day)}
                           className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
                             completedDays[day]
-                              ? 'bg-green-500 border-green-500 text-white'
-                              : 'border-slate-300 dark:border-slate-600 hover:border-green-500 bg-white dark:bg-slate-900 text-transparent'
+                              ? 'bg-[#30A46C] border-[#30A46C] text-white'
+                              : 'border-slate-300 dark:border-slate-600 hover:border-neutral-900 bg-white dark:bg-slate-900 text-transparent'
                           }`}
                         >
                           <Check className="w-3 h-3 stroke-[3]" />
@@ -4508,10 +4508,10 @@ export default function WeeklyPlanner({ onLogout }) {
                   
                   {!isPreviewMode && (
                     <div className="flex items-center gap-2 mt-2 group cursor-pointer print:hidden" onClick={() => handleAddExerciseBtn(day)}>
-                      <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-green-100 flex items-center justify-center group-hover:bg-green-200">
-                         <Plus className="w-3 h-3 text-green-600" />
+                      <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center group-hover:bg-neutral-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-neutral-900">
+                         <Plus className="w-3 h-3" />
                       </div>
-                      <span className="text-[11px] md:text-[13px] font-medium text-slate-500 group-hover:text-green-600">Add Exercise</span>
+                      <span className="text-[11px] md:text-[13px] font-semibold text-neutral-500 group-hover:text-neutral-900 dark:group-hover:text-white">Add Exercise</span>
                     </div>
                   )}
 
@@ -4633,7 +4633,7 @@ export default function WeeklyPlanner({ onLogout }) {
                             className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all ${
                               completedDays[day]
                                 ? 'bg-green-500 border-green-500 text-white shadow-sm'
-                                : 'border-slate-300 dark:border-slate-600 hover:border-green-500 bg-white dark:bg-slate-900 text-transparent'
+                                : 'border-slate-300 dark:border-slate-600 hover:border-neutral-900 bg-white dark:bg-slate-900 text-transparent'
                             }`}
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
