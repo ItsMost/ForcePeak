@@ -16,7 +16,7 @@ import { supabase } from '../../supabaseClient';
 import { ELITE_EXERCISE_CATEGORIES, EXERCISE_CATEGORIES, SUBCATEGORIES, INITIAL_LIBRARY } from '../../data/constants.js';
 
 import { PHASE_COLORS, EXERCISE_TYPE_DOTS } from '../../data/categoryColors.js';
-import { DAYS_OF_WEEK, JS_DAYS, getSupersetProps, getBezierPath, distributeWeeksToPhases, LOAD_CLASS, TIME_UNITS } from './plannerUtils.js';
+import { DAYS_OF_WEEK, JS_DAYS, getSupersetProps, getBezierPath, distributeWeeksToPhases } from './plannerUtils.js';
 import { useToast } from './hooks/useToast.js';
 import { useDarkMode } from './hooks/useDarkMode.js';
 import { useOfflineSync } from './hooks/useOfflineSync.js';
@@ -28,11 +28,13 @@ import DayLoadFooter from '../../features/coach/DayLoadFooter.jsx';
 import LoadInfoDialog from '../../features/coach/LoadInfoDialog.jsx';
 import PlannedLoadPanel from '../../features/coach/PlannedLoadPanel.jsx';
 import AthleteScreenPreview from '../../features/coach/AthleteScreenPreview.jsx';
-import { dayLoad as plannedDayLoad } from '../../features/coach/loadModel';
+import { dayLoad as plannedDayLoad, classifyDay, weekTotals, weekZone, weeklyStressFromRows, ZONE_UI } from '../../features/coach/loadModel';
 const ProgressionModal = lazy(() => import('../../features/coach/ProgressionModal.jsx'));
 const AthleteToolsModal = lazy(() => import('../../features/coach/AthleteToolsModal.jsx'));
 const TodayPanel = lazy(() => import('../../features/coach/TodayPanel.jsx'));
 const SendWorkoutModal = lazy(() => import('../../features/coach/SendWorkoutModal.jsx'));
+
+const NO_PREV_WEEKS = [];
 
 export default function WeeklyPlanner({ onLogout }) {
   const [isDarkMode, setIsDarkMode] = useDarkMode();
@@ -121,7 +123,8 @@ export default function WeeklyPlanner({ onLogout }) {
     return DAYS_OF_WEEK.includes(todayName) ? todayName : 'Saturday';
   });
   const [fourWeekData, setFourWeekData] = useState([]);
-  const [prevWeekLoads, setPrevWeekLoads] = useState([]);
+  // { key: 'athleteId|weekStart', loads: [4 numbers] } so a stale athlete/week is never shown.
+  const [prevWeeks, setPrevWeeks] = useState({ key: '', loads: [] });
   const [showLoadInfo, setShowLoadInfo] = useState(false);
   const [showAthleteScreen, setShowAthleteScreen] = useState(false);
   const [deployments, setDeployments] = useState([]);
@@ -147,7 +150,6 @@ export default function WeeklyPlanner({ onLogout }) {
         weekDatesFull,
         selectedAthlete: athletes.find(a => a.id === selectedAthleteId),
         weeklyStats,
-        calculateDayVolume,
         orientation: printStudioModal.orientation,
         theme: printStudioModal.theme
       });
@@ -169,7 +171,6 @@ export default function WeeklyPlanner({ onLogout }) {
         dayTitles,
         weekDatesFull,
         selectedAthlete: athletes.find(a => a.id === selectedAthleteId),
-        calculateDayVolume,
         orientation: printStudioModal.orientation,
         theme: printStudioModal.theme
       });
@@ -196,7 +197,6 @@ export default function WeeklyPlanner({ onLogout }) {
         dayTitles,
         weekDatesFull,
         selectedAthlete: athletes.find(a => a.id === selectedAthleteId),
-        calculateDayVolume,
         langMode: lang,
         supabase,
         onToast: handleToast
@@ -989,168 +989,69 @@ export default function WeeklyPlanner({ onLogout }) {
     DAYS_OF_WEEK.forEach(day => autoSaveDay(day, newSchedule[day], newTitles[day])); handleToast('Full week pasted');
   };
 
-  const calculateDayVolume = (dayDrills) => { 
-    let totalExercises = dayDrills.length; let totalVolumeScore = 0; let validIntensityCount = 0; let sumIntensity = 0; 
-    let jumpsVolume = 0; let cnsLoad = 0; let structuralLoad = 0;
-    let totalMeters = 0;
-    
-    dayDrills.forEach(drill => { 
-      const rawType = (drill.type || '').toLowerCase();
-      const type = LOAD_CLASS[rawType] || rawType;
-      const isMappedType = rawType in LOAD_CLASS;
-      const unit = (drill.unit || '').toLowerCase();
-      const intensity = parseInt(drill.percentage) || 0; 
-
-      if (unit === 'meters') {
-        let s = parseInt(String(drill.sets).replace(/\D/g,'')) || 0;
-        let d = parseInt(String(drill.distance).replace(/\D/g,'')) || 0;
-        if (s > 0 && d === 0) d = 10;
-        let sprintsVolume = s * d;
-        totalMeters += sprintsVolume;
-
-        let drillLoad = sprintsVolume * (intensity > 0 ? intensity / 100 : 1);
-        if ((drill.title || '').toLowerCase().includes('recovery') || sprintsVolume === 0) {
-          drillLoad = 0;
-        }
-
-        if (intensity > 0) { validIntensityCount++; sumIntensity += intensity; } 
-
-        if (type === 'power') {
-          drillLoad = drillLoad * 2.5;
-          cnsLoad += drillLoad;
-        } else if (type === 'strength' || type === 'physical') {
-          drillLoad = drillLoad * 0.8;
-          structuralLoad += drillLoad;
-        }
-        totalVolumeScore += drillLoad;
-      } else {
-        let s = parseInt(String(drill.sets).replace(/\D/g,'')) || 0;
-        let r = parseInt(String(drill.reps).replace(/\D/g,'')) || 0;
-        if (s > 0 && r === 0) r = 1; if (r > 0 && s === 0) s = 1;
-        if (isMappedType && TIME_UNITS.has(unit)) r = 1;
-        let repsMultiplier = s * r;
-
-        if (type === 'power' && unit === 'jumps') jumpsVolume += repsMultiplier;
-
-        if (type === 'power' || type === 'strength') {
-          let categoryMultiplier = type === 'power' ? 2.0 : 1.5; 
-          if (intensity > 0) { validIntensityCount++; sumIntensity += intensity; } 
-          let drillLoad = repsMultiplier * categoryMultiplier * (intensity > 0 ? (intensity/100) : 1) * 10; 
-          if ((drill.title || '').toLowerCase().includes('recovery') || repsMultiplier === 0) drillLoad = 0;
-
-          if (type === 'power') cnsLoad += drillLoad;
-          if (type === 'strength') structuralLoad += drillLoad;
-          totalVolumeScore += drillLoad; 
-        }
-      }
-    }); 
-    const avgIntensity = validIntensityCount > 0 ? Math.round(sumIntensity / validIntensityCount) : 0; 
-    return { totalExercises, totalVolumeScore: Math.round(totalVolumeScore), avgIntensity, jumpsVolume, cnsLoad: Math.round(cnsLoad), structuralLoad: Math.round(structuralLoad), totalMeters }; 
-  };
-
   // Read-only: planned load of the 4 weeks BEFORE the shown week, for the week colour (uncoupled ratio).
+  // Keyed on the week's date string (a Date object is new every render and would refetch in a loop).
+  const prevWeeksKey = `${selectedAthleteId || ''}|${weekStartDateStr}`;
+  const prevWeekLoads = prevWeeks.key === prevWeeksKey ? prevWeeks.loads : NO_PREV_WEEKS;
   useEffect(() => {
     let active = true;
     if (!selectedAthleteId || isTemplateEditing) return undefined;
-    const start = new Date(currentWeekStart); start.setDate(start.getDate() - 28);
-    const end = new Date(currentWeekStart); end.setDate(end.getDate() - 1);
+    const [y, m, d] = weekStartDateStr.split('-').map(Number);
+    const startStr = getDbDateStr(new Date(y, m - 1, d - 28));
+    const endStr = getDbDateStr(new Date(y, m - 1, d - 1));
     supabase.from('agilitylap_workouts').select('workout_date, drills').eq('athlete_id', selectedAthleteId)
-      .gte('workout_date', getDbDateStr(start)).lte('workout_date', getDbDateStr(end))
+      .gte('workout_date', startStr).lte('workout_date', endStr)
       .then(({ data, error }) => {
         if (!active || error || !data) return;
-        const weeks = [0, 0, 0, 0];
-        data.forEach(r => {
-          const [y, m, d] = (r.workout_date || '').split('-').map(Number);
-          const idx = Math.floor((new Date(y, m - 1, d) - start) / (7 * 86400000));
-          if (idx >= 0 && idx < 4) weeks[idx] += plannedDayLoad(r.drills || []).stress;
-        });
-        setPrevWeekLoads(weeks);
+        setPrevWeeks({ key: `${selectedAthleteId}|${weekStartDateStr}`, loads: weeklyStressFromRows(data, startStr, 4) });
       });
     return () => { active = false; };
-  }, [selectedAthleteId, currentWeekStart, isTemplateEditing]);
+  }, [selectedAthleteId, weekStartDateStr, isTemplateEditing]);
 
-  const weeklyStats = useMemo(() => {
-    let totalLoad = 0; let sumIntensities = 0; let countIntDays = 0; 
-    let totalJumps = 0; let totalCnsLoad = 0; let totalStructuralLoad = 0;
-    let totalMeters = 0;
-    const dailyData = [];
-
-    DAYS_OF_WEEK.forEach(day => {
-      const stats = calculateDayVolume(schedule[day] || []); 
-      totalLoad += stats.totalVolumeScore; totalJumps += stats.jumpsVolume; totalCnsLoad += stats.cnsLoad; totalStructuralLoad += stats.structuralLoad;
-      totalMeters += stats.totalMeters;
-      if (stats.avgIntensity > 0) { sumIntensities += stats.avgIntensity; countIntDays++; }
-      dailyData.push({ day, load: stats.totalVolumeScore, intensity: stats.avgIntensity, meters: stats.totalMeters });
-    });
-    
-    const avgIntensity = countIntDays > 0 ? Math.round(sumIntensities / countIntDays) : 0;
-    let loadLabel = 'Low (Deload)'; let loadColor = 'text-green-600 bg-green-50 border-green-200';
-    if (totalLoad >= 9000) { loadLabel = 'Very High (Overreaching)'; loadColor = 'text-red-600 bg-red-50 border-red-200'; } 
-    else if (totalLoad >= 5000) { loadLabel = 'High (High)'; loadColor = 'text-orange-600 bg-orange-50 border-orange-200'; } 
-    else if (totalLoad >= 2500) { loadLabel = 'Medium (Base)'; loadColor = 'text-amber-600 bg-amber-50 border-amber-200'; }
-
-    const combinedLoad = totalCnsLoad + totalStructuralLoad;
-    const cnsPercentage = combinedLoad > 0 ? Math.round((totalCnsLoad / combinedLoad) * 100) : 0;
-    const structuralPercentage = combinedLoad > 0 ? Math.round((totalStructuralLoad / combinedLoad) * 100) : 0;
-
-    return { load: totalLoad, intensity: avgIntensity, loadLabel, loadColor, dailyData, totalJumps, cnsPercentage, structuralPercentage, totalMeters };
-  }, [schedule]);
+  // Every weekly load number on screen and in print comes from loadModel.js (weekTotals / weekZone).
+  // Field names are kept so older callers keep working.
+  const weekLoad = useMemo(() => weekTotals(schedule, DAYS_OF_WEEK), [schedule]);
+  const weeklyStats = (() => {
+    const wz = weekZone(weekLoad.stress, prevWeekLoads);
+    const ui = ZONE_UI[wz.zone || 'REST'];
+    return {
+      load: weekLoad.stress,
+      zone: wz.zone,
+      ratio: wz.ratio,
+      loadLabel: wz.label,
+      loadColor: `${ui.bg} ${ui.text} border-transparent`,
+      intensity: weekLoad.avgPct,
+      dailyData: weekLoad.perDay.map(pd => ({ day: pd.day, load: pd.stress, zone: pd.zone, meters: pd.sprintM + pd.runM })),
+      totalJumps: weekLoad.contacts,
+      cnsPercentage: weekLoad.cnsPct,
+      structuralPercentage: weekLoad.structPct,
+      totalMeters: weekLoad.sprintM + weekLoad.runM,
+    };
+  })();
 
   useEffect(() => {
+    let active = true;
     const fetchFourWeekData = async () => {
       if (!selectedAthleteId) return;
-      const startActiveWeek = new Date(currentWeekStart);
-      const endOf4Weeks = new Date(currentWeekStart);
-      endOf4Weeks.setDate(endOf4Weeks.getDate() + 27); // 4 weeks total
-      
+      const [y, m, d] = weekStartDateStr.split('-').map(Number);
+      const endOf4Weeks = new Date(y, m - 1, d + 27); // 4 weeks total
+
       const { data, error } = await supabase
         .from('agilitylap_workouts')
         .select('workout_date, drills')
         .eq('athlete_id', selectedAthleteId)
-        .gte('workout_date', getDbDateStr(startActiveWeek))
+        .gte('workout_date', weekStartDateStr)
         .lte('workout_date', getDbDateStr(endOf4Weeks));
-        
-      if (!error && data) {
-        const w1Start = new Date(currentWeekStart);
-        const w2Start = new Date(currentWeekStart); w2Start.setDate(w2Start.getDate() + 7);
-        const w3Start = new Date(currentWeekStart); w3Start.setDate(w3Start.getDate() + 14);
-        const w4Start = new Date(currentWeekStart); w4Start.setDate(w4Start.getDate() + 21);
-        const w4End = new Date(currentWeekStart); w4End.setDate(w4End.getDate() + 28);
-        
-        let w1Load = 0, w2Load = 0, w3Load = 0, w4Load = 0;
-        
-        data.forEach(record => {
-          const parts = (record.workout_date || '').split('-');
-          const rDate = parts.length === 3 ? new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2])) : new Date(record.workout_date);
-          const drills = record.drills || [];
-          const stats = calculateDayVolume(drills);
-          const load = stats.totalVolumeScore;
-          
-          if (rDate >= w1Start && rDate < w2Start) {
-            w1Load += load;
-          } else if (rDate >= w2Start && rDate < w3Start) {
-            w2Load += load;
-          } else if (rDate >= w3Start && rDate < w4Start) {
-            w3Load += load;
-          } else if (rDate >= w4Start && rDate < w4End) {
-            w4Load += load;
-          }
-        });
-        
-        const formatDateLabel = (date) => {
-          return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        };
 
-        setFourWeekData([
-          { label: formatDateLabel(w1Start), load: Math.round(w1Load) },
-          { label: formatDateLabel(w2Start), load: Math.round(w2Load) },
-          { label: formatDateLabel(w3Start), load: Math.round(w3Load) },
-          { label: formatDateLabel(w4Start), load: Math.round(w4Load) }
-        ]);
-      }
+      if (!active || error || !data) return;
+      // Same model as the week bar: planned stress from loadModel.js.
+      const loads = weeklyStressFromRows(data, weekStartDateStr, 4);
+      const label = (i) => new Date(y, m - 1, d + i * 7).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      setFourWeekData(loads.map((load, i) => ({ label: label(i), load })));
     };
-    
+
     fetchFourWeekData();
+    return () => { active = false; };
   }, [selectedAthleteId, weekStartDateStr]);
 
   // Dynamic auto-resizing hook for day workout focus textareas to prevent title truncation
@@ -2440,7 +2341,8 @@ export default function WeeklyPlanner({ onLogout }) {
                 const drills = day.workoutRecord?.drills || [];
                 const title = day.workoutRecord?.workout_title || '';
                 const isCompleted = day.workoutRecord?.is_completed || false;
-                const dayStats = calculateDayVolume(drills);
+                const dayStats = plannedDayLoad(drills);
+                const dayZone = ZONE_UI[classifyDay(drills).zone];
                 
                 return (
                   <div key={day.dayName} className="flex flex-col w-full">
@@ -2459,11 +2361,7 @@ export default function WeeklyPlanner({ onLogout }) {
                     <div className="flex-1 px-1 pb-4 space-y-1.5">
                       {drills.length > 0 ? (
                         drills.map((drill, drillIdx) => {
-                          const typeColor = {
-                            'strength': 'text-orange-500', 'power': 'text-red-500', 'physical': 'text-blue-500',
-                            'core': 'text-violet-500', 'mobility': 'text-green-500', 'isometric': 'text-amber-500',
-                            'plyometric': 'text-pink-500', 'conditioning': 'text-cyan-500'
-                          }[(drill.type || 'physical').toLowerCase()] || 'text-blue-500';
+                          const typeColor = 'text-neutral-500 dark:text-neutral-400';
 
                           return (
                             <div key={drill.id || drillIdx} className="relative pb-1.5">
@@ -2473,7 +2371,7 @@ export default function WeeklyPlanner({ onLogout }) {
                               )}
                               <div className="flex items-start gap-2">
                                 {/* Timeline dot */}
-                                <div className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 mt-0.5 ${typeColor.replace('text-', 'border-')} bg-white dark:bg-slate-900`}></div>
+                                <div className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 mt-0.5 border-neutral-400 dark:border-neutral-500 bg-white dark:bg-slate-900`}></div>
                                 {/* Content */}
                                 <div className="flex-1 min-w-0">
                                   <span className={`text-[10px] font-black uppercase tracking-wider block ${typeColor}`}>{(drill.type || 'physical').toUpperCase()}</span>
@@ -2497,7 +2395,7 @@ export default function WeeklyPlanner({ onLogout }) {
                                     {drill.tempo && (
                                       <>
                                         <span className="text-slate-300">•</span>
-                                        <span className="text-amber-600 dark:text-amber-450">T: {drill.tempo}</span>
+                                        <span className="text-neutral-500 dark:text-neutral-400">T: {drill.tempo}</span>
                                       </>
                                     )}
                                     {drill.focus && (
@@ -2541,11 +2439,11 @@ export default function WeeklyPlanner({ onLogout }) {
                     {drills.length > 0 && (
                       <div className="mt-auto p-1.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700/30 space-y-1">
                         <div className="flex justify-between items-center text-[10px] font-bold flex-wrap gap-y-0.5">
-                          <div className="flex flex-col items-center text-slate-400"><span className="text-[10px] uppercase">Drills</span><span>{dayStats.totalExercises}</span></div>
+                          <div className="flex flex-col items-center text-slate-400"><span className="text-[10px] uppercase">Drills</span><span className="num">{dayStats.drills}</span></div>
                           <div className="w-px h-4 bg-slate-200"></div>
-                          <div className="flex flex-col items-center text-blue-500"><span className="text-[10px] uppercase text-blue-400">Int</span><span>{dayStats.avgIntensity}%</span></div>
+                          <div className="flex flex-col items-center text-slate-500"><span className="text-[10px] uppercase text-slate-400">Contacts</span><span className="num">{dayStats.contacts}</span></div>
                           <div className="w-px h-4 bg-slate-200"></div>
-                          <div className="flex flex-col items-center text-orange-500"><span className="text-[10px] uppercase text-orange-400">Load</span><span>{dayStats.totalVolumeScore}</span></div>
+                          <div className={`flex flex-col items-center ${dayZone.text}`}><span className="text-[10px] uppercase text-slate-400">Load</span><span className="num">{dayStats.stress}</span></div>
                         </div>
                       </div>
                     )}
@@ -2937,7 +2835,7 @@ export default function WeeklyPlanner({ onLogout }) {
             {deployments.length > 0 && (
               <div className="mb-5 p-4 bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800 rounded-2xl">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 to-blue-500 flex items-center justify-center">
+                  <div className="w-6 h-6 rounded-full bg-neutral-900 dark:bg-white dark:text-neutral-900 flex items-center justify-center">
                     <BarChart3 className="w-3.5 h-3.5 text-white" />
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Periodization Roadmap</span>
@@ -3309,7 +3207,7 @@ export default function WeeklyPlanner({ onLogout }) {
                 </button>
                 <button 
                   onClick={handlePrintStudioSubmit} 
-                  className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-700 hover:to-blue-700 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
+                  className="px-6 py-2.5 bg-neutral-900 hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 text-white rounded-full shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <FileText className="w-4 h-4" />
                   Download PDF
@@ -4071,61 +3969,34 @@ export default function WeeklyPlanner({ onLogout }) {
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn" onClick={() => setShowStatsModal(false)}>
           <div className="bg-white dark:bg-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 scrollbar-thin animate-slideUp" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold flex items-center gap-2"><BarChart3 className="w-6 h-6 text-orange-500" /> Workload Analytics</h3>
+              <h3 className="text-xl font-bold flex items-center gap-2"><BarChart3 className="w-6 h-6" /> Workload Analytics</h3>
               <button onClick={() => setShowStatsModal(false)} className="p-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 rounded-full transition-colors"><X className="w-5 h-5 dark:text-white"/></button>
             </div>
             <div className="space-y-6">
               <PlannedLoadPanel days={DAYS_OF_WEEK} schedule={schedule} prevWeekLoads={prevWeekLoads} />
-              <h4 className="pt-2 text-xs font-black uppercase tracking-wider text-neutral-400">Previous metrics</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div className={`p-4 rounded-2xl border ${weeklyStats.loadColor}`}>
-                  <p className="text-xs font-bold uppercase opacity-70 mb-1">Total Weekly Load</p>
-                  <p className="text-3xl font-black">{weeklyStats.load} <span className="text-sm font-medium opacity-80">AU</span></p>
-                  <p className="text-sm font-bold mt-1 opacity-90">{weeklyStats.loadLabel}</p>
-                </div>
-                <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-900/30 bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400">
-                  <p className="text-xs font-bold uppercase opacity-70 mb-1">Average Intensity</p>
-                  <p className="text-3xl font-black">{weeklyStats.intensity}%</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-4 gap-3">
-                <div className="p-3 bg-slate-50 dark:bg-slate-900 border dark:border-slate-700/50 rounded-xl text-center">
-                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Jumps</p>
-                  <p className="text-xl font-black text-orange-500">{weeklyStats.totalJumps}</p>
-                </div>
-                <div className="p-3 bg-slate-50 dark:bg-slate-900 border dark:border-slate-700/50 rounded-xl text-center">
-                  <p className="text-[10px] font-bold uppercase text-slate-400">CNS Split</p>
-                  <p className="text-xl font-black text-amber-500">{weeklyStats.cnsPercentage}%</p>
-                </div>
-                <div className="p-3 bg-slate-50 dark:bg-slate-900 border dark:border-slate-700/50 rounded-xl text-center">
-                  <p className="text-[10px] font-bold uppercase text-slate-400">Structural</p>
-                  <p className="text-xl font-black text-blue-500">{weeklyStats.structuralPercentage}%</p>
-                </div>
-                <div className="p-3 bg-slate-50 dark:bg-slate-900 border dark:border-slate-700/50 rounded-xl text-center">
-                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Run</p>
-                  <p className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400">{weeklyStats.totalMeters}m</p>
-                </div>
-              </div>
-              
+              {/* Split of this week's planned load (same model as above): tier 4–5 = CNS, the rest = structural. */}
               <div className="space-y-2">
-                <div className="flex justify-between text-[10px] sm:text-xs font-bold text-slate-500">
-                  <span>CNS / Power Fatigue</span>
-                  <span>Structural Muscle Strain</span>
+                <div className="flex justify-between text-[10px] sm:text-xs font-bold text-neutral-500">
+                  <span>CNS / power (tier 4–5)</span>
+                  <span>Structural (tier 1–3)</span>
                 </div>
-                <div className="w-full h-4 bg-slate-100 dark:bg-slate-900 rounded-full flex overflow-hidden shadow-inner">
-                  <div className="h-full bg-amber-500 transition-all" style={{ width: `${weeklyStats.cnsPercentage}%` }} />
-                  <div className="h-full bg-blue-500 transition-all" style={{ width: `${weeklyStats.structuralPercentage}%` }} />
+                <div className="w-full h-3 bg-neutral-100 dark:bg-neutral-900 rounded-full flex overflow-hidden">
+                  <div className="h-full bg-neutral-900 dark:bg-white transition-all" style={{ width: `${weeklyStats.cnsPercentage}%` }} />
+                  <div className="h-full bg-neutral-400 dark:bg-neutral-600 transition-all" style={{ width: `${weeklyStats.structuralPercentage}%` }} />
                 </div>
-                <div className="flex justify-between text-[10px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  <span>{weeklyStats.cnsPercentage}% CNS (Orange)</span>
-                  <span>{weeklyStats.structuralPercentage}% Struct (Blue)</span>
+                <div className="flex justify-between text-[11px] font-bold text-neutral-500">
+                  <span className="num">{weeklyStats.cnsPercentage}% CNS</span>
+                  <span className="num">{weeklyStats.structuralPercentage}% structural</span>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold text-neutral-500">
+                  <span className="rounded-full bg-neutral-100 dark:bg-neutral-900 px-3 py-1">Avg %1RM <span className="num text-neutral-900 dark:text-neutral-100">{weeklyStats.intensity ? `${weeklyStats.intensity}%` : '—'}</span></span>
+                  <span className="rounded-full bg-neutral-100 dark:bg-neutral-900 px-3 py-1">Running <span className="num text-neutral-900 dark:text-neutral-100">{weekLoad.runM} m</span></span>
                 </div>
               </div>
 
               {/* 📊 Premium 4-Week Workload Trend Bezier Area Curve Chart */}
               <div className="p-5 bg-slate-50 dark:bg-slate-900/50 border border-slate-150 dark:border-slate-700/50 rounded-3xl">
-                <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider mb-4">4-Week Workload Trend</h4>
+                <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider mb-4">4-Week Planned Load (this week + next 3)</h4>
                 {fourWeekData && fourWeekData.length > 0 ? (
                   <div className="w-full overflow-hidden">
                     {(() => {
@@ -4135,17 +4006,17 @@ export default function WeeklyPlanner({ onLogout }) {
                       });
                       const points = chartData.map((data, idx) => {
                         const x = 50 + idx * 130;
-                        const maxVal = Math.max(...chartData.map(d => d.load), 1000);
+                        const maxVal = Math.max(...chartData.map(d => d.load), 1);
                         const y = 95 - (data.load / maxVal) * 65;
                         return { x, y, label: data.label, load: data.load };
                       });
                       const bezierPath = getBezierPath(points);
                       return (
-                        <svg viewBox="0 0 500 130" className="w-full overflow-visible">
+                        <svg viewBox="0 0 500 130" className="w-full overflow-visible text-neutral-900 dark:text-white">
                           <defs>
                             <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#f97316" stopOpacity="0.25" />
-                              <stop offset="100%" stopColor="#f97316" stopOpacity="0.0" />
+                              <stop offset="0%" stopColor="currentColor" stopOpacity="0.15" />
+                              <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
                             </linearGradient>
                           </defs>
                           
@@ -4164,7 +4035,7 @@ export default function WeeklyPlanner({ onLogout }) {
                           <path
                             d={bezierPath}
                             fill="none"
-                            stroke="#f97316"
+                            stroke="currentColor"
                             strokeWidth="3"
                             strokeLinecap="round"
                           />
@@ -4176,13 +4047,13 @@ export default function WeeklyPlanner({ onLogout }) {
                                 cx={pt.x}
                                 cy={pt.y}
                                 r="5"
-                                className="fill-white stroke-orange-500 stroke-[3px] transition-all group-hover/node:r-7"
+                                className="fill-white dark:fill-neutral-900 stroke-current stroke-[3px] transition-all"
                               />
                               <circle
                                 cx={pt.x}
                                 cy={pt.y}
                                 r="10"
-                                className="fill-transparent hover:fill-orange-500/10"
+                                className="fill-transparent hover:fill-neutral-500/10"
                               />
                               <text
                                 x={pt.x}
@@ -4196,7 +4067,7 @@ export default function WeeklyPlanner({ onLogout }) {
                                 x={pt.x}
                                 y="125"
                                 textAnchor="middle"
-                                className={`text-[10px] font-black uppercase tracking-wider ${idx === 0 ? 'fill-orange-500' : 'fill-slate-400 dark:fill-slate-500'}`}
+                                className={`text-[10px] font-black uppercase tracking-wider ${idx === 0 ? 'fill-neutral-900 dark:fill-white' : 'fill-slate-400 dark:fill-slate-500'}`}
                               >
                                 {pt.label}
                               </text>

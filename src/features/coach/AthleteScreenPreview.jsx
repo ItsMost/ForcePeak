@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Check, Pause, Play, X } from 'lucide-react';
 import { classifyDay, ZONE_UI } from './loadModel';
 
+const MAX_SET_BUTTONS = 12;
 const restSeconds = (rest) => {
   const t = String(rest || '').toLowerCase();
-  const n = parseFloat(t);
+  const clock = t.match(/(\d+)\s*:\s*(\d{1,2})/); // "1:30" = 90 s
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  const n = parseFloat(t.replace(/^[^\d.]+/, ''));
   if (!n) return 0;
   return /min|m\b|'/.test(t) && !/sec|s\b/.test(t) ? Math.round(n * 60) : Math.round(n);
 };
@@ -17,6 +20,12 @@ export default function AthleteScreenPreview({ open, onClose, athlete, days, sch
   const todayStr = new Date().toDateString();
   const todayIdx = Math.max(0, weekDatesFull?.findIndex((d) => d && d.toDateString() === todayStr) ?? -1);
   const [dayIdx, setDayIdx] = useState(todayIdx);
+  // Open on today's tab each time the preview is opened (the component stays mounted while closed).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDayIdx(todayIdx);
+  }
   const [done, setDone] = useState({});
   const [timer, setTimer] = useState({ left: 0, on: false });
 
@@ -31,8 +40,10 @@ export default function AthleteScreenPreview({ open, onClose, athlete, days, sch
   const drills = schedule[dayKey] || [];
   const { zone } = classifyDay(drills);
   const z = ZONE_UI[zone];
-  const totalSets = drills.reduce((s, d) => s + (parseInt(d.sets, 10) || 1), 0);
-  const doneSets = drills.reduce((s, d) => s + Math.min(done[d.id] || 0, parseInt(d.sets, 10) || 1), 0);
+  const setCount = (d) => Math.min(Math.max(parseInt(d.sets, 10) || 1, 1), MAX_SET_BUTTONS);
+  const drillKey = (d, i) => d.id ?? `${dayKey}-${i}`;
+  const totalSets = drills.reduce((s, d) => s + setCount(d), 0);
+  const doneSets = drills.reduce((s, d, i) => s + Math.min(done[drillKey(d, i)] || 0, setCount(d)), 0);
   const date = weekDatesFull?.[dayIdx];
 
   return (
@@ -78,12 +89,13 @@ export default function AthleteScreenPreview({ open, onClose, athlete, days, sch
             {drills.length === 0 && <p className="mt-6 text-center text-sm text-neutral-500">Rest day. Nothing planned.</p>}
             <ol className="mt-3 space-y-2.5">
               {drills.map((d, i) => {
-                const sets = parseInt(d.sets, 10) || 1;
-                const n = done[d.id] || 0;
+                const sets = setCount(d);
+                const key = drillKey(d, i);
+                const n = done[key] || 0;
                 const finished = n >= sets;
                 const amount = d.unit === 'meters' ? `${d.distance || d.reps || ''} m` : `${d.reps || ''} ${d.unit && d.unit !== 'reps' ? d.unit : ''}`;
                 return (
-                  <li key={d.id} className={`rounded-3xl p-4 ${finished ? 'bg-white/60' : 'bg-white'}`}>
+                  <li key={key} className={`rounded-3xl p-4 ${finished ? 'bg-white/60' : 'bg-white'}`}>
                     <div className="flex items-start gap-3">
                       <span className="num grid h-7 w-7 shrink-0 place-items-center rounded-full bg-neutral-100 text-xs font-bold">{i + 1}</span>
                       <div className="min-w-0 flex-1">
@@ -95,7 +107,7 @@ export default function AthleteScreenPreview({ open, onClose, athlete, days, sch
                     <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(sets, 6)}, minmax(0, 1fr))` }}>
                       {Array.from({ length: sets }, (_, k) => (
                         <button key={k} type="button" aria-label={`Set ${k + 1}`}
-                          onClick={() => { setDone((s) => ({ ...s, [d.id]: k < n ? k : k + 1 })); const sec = restSeconds(d.rest); if (k >= n && sec) setTimer({ left: sec, on: true }); }}
+                          onClick={() => { setDone((s) => ({ ...s, [key]: k < n ? k : k + 1 })); const sec = restSeconds(d.rest); if (k >= n && sec) setTimer({ left: sec, on: true }); }}
                           className={`num h-10 rounded-2xl text-sm font-bold ${k < n ? 'bg-neutral-900 text-white' : 'bg-neutral-100'}`}>
                           {k < n ? <Check className="mx-auto h-4 w-4" /> : k + 1}
                         </button>

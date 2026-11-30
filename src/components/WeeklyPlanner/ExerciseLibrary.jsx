@@ -93,17 +93,17 @@ export default function ExerciseLibrary({
     const tLower = tag.toLowerCase();
     let colorClass = 'bg-blue-50 text-blue-700 border-blue-200/70 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/40';
     if (tLower.includes('high cns') || tLower.includes('max')) {
-      colorClass = 'bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40';
+      colorClass = 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-900 dark:border-white';
     } else if (tLower.includes('low cns') || tLower.includes('prehab') || tLower.includes('recovery')) {
-      colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40';
+      colorClass = 'bg-neutral-100 text-neutral-700 border-neutral-200/70 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700/60';
     } else if (tLower.includes('reactive') || tLower.includes('plyo') || tLower.includes('fast ssc')) {
-      colorClass = 'bg-violet-50 text-violet-700 border-violet-200/70 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/40';
+      colorClass = 'bg-neutral-100 text-neutral-700 border-neutral-200/70 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700/60';
     } else if (tLower.includes('eccentric') || tLower.includes('tempo') || tLower.includes('iso')) {
-      colorClass = 'bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40';
+      colorClass = 'bg-neutral-100 text-neutral-700 border-neutral-200/70 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700/60';
     }
 
     return (
-      <span key={idx} className={`text-[10px] px-1.5 py-0.2 font-bold uppercase rounded border ${colorClass}`}>
+      <span key={idx} className={`text-[10px] px-2 py-0.5 font-bold uppercase rounded-full border ${colorClass}`}>
         {tag}
       </span>
     );

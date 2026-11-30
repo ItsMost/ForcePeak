@@ -18,10 +18,21 @@ export const LOAD_CONFIG = {
   contactsWarn: 300,
 };
 
-const num = (v, fallback = 0) => {
-  const m = String(v ?? '').match(/\d+(\.\d+)?/);
+/**
+ * First number in a free-text field. A range ("8-10", "8–10") counts as its middle.
+ * "10/side" → 10, "-" / "" / "max" → fallback.
+ */
+export const num = (v, fallback = 0) => {
+  const s = String(v ?? '');
+  const range = s.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/);
+  if (range) return (parseFloat(range[1]) + parseFloat(range[2])) / 2;
+  const m = s.match(/\d+(\.\d+)?/);
   return m ? parseFloat(m[0]) : fallback;
 };
+
+const METRE_UNITS = new Set(['meters', 'meter', 'metres', 'metre', 'm']);
+const SEC_UNITS = new Set(['sec', 's', 'secs', 'seconds', 'second']);
+const MIN_UNITS = new Set(['min', 'mins', 'minutes', 'minute']);
 
 const SUB_TIER = {
   // power
@@ -77,22 +88,23 @@ export function tierFor(drill) {
 
 /** Volume in "units" (see header) plus what kind of volume it is. */
 export function volumeOf(drill) {
-  const unit = (drill.unit || 'reps').toLowerCase();
+  const unit = String(drill?.unit || 'reps').trim().toLowerCase();
+  const isMetres = METRE_UNITS.has(unit);
   let sets = num(drill.sets);
   let reps = num(drill.reps);
-  if (sets === 0 && reps === 0 && unit !== 'meters') return { volume: 0, kind: 'none', raw: 0 };
+  if (sets === 0 && reps === 0 && !(isMetres && num(drill.distance) > 0)) return { volume: 0, kind: 'none', raw: 0 };
   if (sets === 0) sets = 1;
   const cat = getUnifiedCategory(drill);
   const rawType = (drill.type || '').toLowerCase();
   const isSprint = cat === 'sprint_speed' && rawType !== 'endurance';
 
-  if (unit === 'meters') {
+  if (isMetres) {
     const metres = num(drill.distance) || reps;
     const total = sets * metres;
     return { volume: total / (isSprint ? 5 : 10), kind: isSprint ? 'sprint' : 'run', raw: total };
   }
-  if (unit === 'sec' || unit === 's' || unit === 'secs' || unit === 'seconds') return { volume: (sets * (reps || 10)) / 10, kind: 'time', raw: sets * reps };
-  if (unit === 'min' || unit === 'mins' || unit === 'minutes') return { volume: sets * (reps || 1) * 6, kind: 'time', raw: sets * reps * 60 };
+  if (SEC_UNITS.has(unit)) { const s = reps || 10; return { volume: (sets * s) / 10, kind: 'time', raw: sets * s }; }
+  if (MIN_UNITS.has(unit)) { const m = reps || 1; return { volume: sets * m * 6, kind: 'time', raw: sets * m * 60 }; }
   if (unit === 'jumps') return { volume: sets * (reps || 1), kind: 'contacts', raw: sets * (reps || 1) };
   if (reps === 0) reps = 5;
   const isPlyo = cat === 'elasticity_plyo';
@@ -142,6 +154,58 @@ export function weekZone(thisWeek, previousWeeks = []) {
   if (ratio < w.deload) return { zone: 'LOW', ratio, base, label: 'Deload' };
   if (ratio <= w.high) return { zone: 'MEDIUM', ratio, base, label: 'Normal' };
   return { zone: 'HIGH', ratio, base, label: 'High' };
+}
+
+/**
+ * Week totals from the planner schedule. Every screen that shows a weekly load number
+ * (week bar, header, analytics, 4-week view, print) uses this, so they always agree.
+ *   cnsPct    = share of stress from tier 4–5 work
+ *   structPct = the rest
+ */
+export function weekTotals(schedule = {}, days = []) {
+  const perDay = days.map((day) => {
+    const drills = schedule?.[day] || [];
+    const l = dayLoad(drills);
+    const sets = drills.reduce((s, d) => s + (parseInt(d?.sets, 10) || 0), 0);
+    return { day, ...l, sets, zone: classifyDay(drills).zone };
+  });
+  const sum = (k) => perDay.reduce((s, d) => s + d[k], 0);
+  const stress = sum('stress');
+  const neural = sum('neural');
+  const cnsPct = stress > 0 ? Math.round((neural / stress) * 100) : 0;
+  const counts = { HIGH: 0, MEDIUM: 0, LOW: 0, REST: 0 };
+  perDay.forEach((d) => { counts[d.zone]++; });
+  // Average %1RM of the exercises that have one (an intensity hint, not part of the load).
+  const pcts = days.flatMap((day) => (schedule?.[day] || []).map((d) => parseInt(d?.percentage, 10)).filter((v) => v > 0));
+  const avgPct = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0;
+  return {
+    perDay, counts, stress, neural,
+    contacts: sum('contacts'), sprintM: sum('sprintM'), runM: sum('runM'), heavyReps: sum('heavyReps'), sets: sum('sets'),
+    cnsPct, structPct: stress > 0 ? 100 - cnsPct : 0, avgPct,
+  };
+}
+
+const utcDay = (dateStr) => {
+  const [y, m, d] = String(dateStr || '').slice(0, 10).split('-').map(Number);
+  return y && m && d ? Date.UTC(y, m - 1, d) / 86400000 : NaN;
+};
+
+/**
+ * Sum planned stress of saved workout rows into `weeks` buckets of 7 days starting at
+ * `startStr` (YYYY-MM-DD). Calendar maths in UTC, so time zones and summer time never move
+ * a day into the wrong week. Rows outside the range are ignored.
+ */
+export function weeklyStressFromRows(rows = [], startStr, weeks = 4) {
+  const out = Array(weeks).fill(0);
+  const start = utcDay(startStr);
+  if (Number.isNaN(start)) return out;
+  (rows || []).forEach((r) => {
+    const diff = utcDay(r?.workout_date) - start;
+    if (Number.isNaN(diff) || diff < 0) return;
+    const idx = Math.floor(diff / 7);
+    if (idx < weeks) out[idx] += dayLoad(Array.isArray(r.drills) ? r.drills : []).stress;
+  });
+  return out;
 }
 
 /** Load-zone colours: the only colours in the app besides red for delete. */
