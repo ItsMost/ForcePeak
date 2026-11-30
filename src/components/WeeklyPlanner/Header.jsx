@@ -141,7 +141,7 @@ export default function Header({
       <div className="flex md:hidden items-center justify-between w-full gap-1.5">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-1.5 shrink-0 select-none">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-neutral-900 dark:bg-neutral-700 flex items-center justify-center text-white shadow-md shrink-0">
             <Activity className="w-4 h-4 text-white" />
           </div>
           <div>
@@ -314,7 +314,7 @@ export default function Header({
                             }}
                             className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer select-none"
                           >
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                            <div className="w-10 h-10 rounded-xl bg-neutral-900 dark:bg-neutral-700 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
                               {athlete.name?.substring(0, 2).toUpperCase() || 'PF'}
                             </div>
                             <div className="min-w-0 text-right">
@@ -472,7 +472,7 @@ export default function Header({
         {/* 1. Left branding block */}
         <div className="flex items-center gap-3 xl:gap-5 shrink-0 order-1">
           <div className="flex items-center gap-3 select-none">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-neutral-900 dark:bg-neutral-700 flex items-center justify-center text-white shadow-md shrink-0">
               <Activity className="w-5 h-5 text-white" />
             </div>
             <div>

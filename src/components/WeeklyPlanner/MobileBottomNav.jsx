@@ -223,7 +223,7 @@ export default function MobileBottomNav({
                 onClick={() => { onExportPDF(); setShowActionsSheet(false); }}
                 className="flex items-center gap-2.5 p-3 rounded-2xl bg-orange-50/60 dark:bg-orange-950/20 border border-orange-200/70 dark:border-orange-900/40 text-orange-600 dark:text-orange-400 font-bold text-xs transition-all active:scale-95"
               >
-                <div className="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20">
+                <div className="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <FileDown className="w-4 h-4" />
                 </div>
                 <div className="text-right">
@@ -235,9 +235,9 @@ export default function MobileBottomNav({
               {/* Welcome Pack */}
               <button
                 onClick={() => { onOpenWelcomePack(); setShowActionsSheet(false); }}
-                className="flex items-center gap-2.5 p-3 rounded-2xl bg-gradient-to-br from-orange-500/10 to-red-500/10 border border-orange-500/30 text-orange-600 dark:text-orange-400 font-bold text-xs transition-all active:scale-95"
+                className="flex items-center gap-2.5 p-3 rounded-2xl bg-neutral-900/[0.05] dark:bg-white/[0.06] border border-orange-500/30 text-orange-600 dark:text-orange-400 font-bold text-xs transition-all active:scale-95"
               >
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-red-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20">
+                <div className="w-8 h-8 rounded-xl bg-neutral-900 dark:bg-neutral-700 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="text-right">

@@ -2581,7 +2581,7 @@ export default function WeeklyPlanner({ onLogout }) {
             </div>
             <button
               onClick={() => setShowAddAthleteModal(true)}
-              className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl text-xs font-black shadow-md shadow-orange-500/10 flex items-center gap-2 self-start sm:self-auto transition-all"
+              className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl text-xs font-black shadow-md flex items-center gap-2 self-start sm:self-auto transition-all"
             >
               <UserPlus className="w-4 h-4" /> Add New Athlete
             </button>
@@ -2647,7 +2647,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   >
                     {/* Athlete Details (Left) */}
                     <div className="flex items-center gap-4 min-w-0">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-md shadow-orange-500/10 shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-neutral-900 dark:bg-neutral-700 flex items-center justify-center text-white font-black text-lg shadow-md shrink-0">
                         {athlete.name ? athlete.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : '?'}
                       </div>
                       <div className="min-w-0">
@@ -2758,7 +2758,7 @@ export default function WeeklyPlanner({ onLogout }) {
           <div className="flex flex-col gap-2">
             <button
               onClick={() => setCreateProgramModal({ isOpen: true, name: '', tags: '', weeksChain: [''] })}
-              className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black shadow-md shadow-orange-500/10 flex items-center justify-center gap-1.5 transition-all"
+              className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-1.5 transition-all"
             >
               <Plus className="w-4 h-4" /> Create Meso Block
             </button>
@@ -2923,7 +2923,7 @@ export default function WeeklyPlanner({ onLogout }) {
 
               <button 
                 onClick={() => { setCurrentDate(new Date()); }} 
-                className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-xl shadow-md hover:shadow-lg hover:shadow-orange-500/25 transition-all font-black text-xs uppercase tracking-wider"
+                className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-black text-xs uppercase tracking-wider"
               >
                 Go to Today
               </button>
@@ -3298,7 +3298,7 @@ export default function WeeklyPlanner({ onLogout }) {
               <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-3 flex-1 justify-end">
                 <button 
                   onClick={handlePrintStudioHTML} 
-                  className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
+                  className="px-6 py-2.5 bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
                   Print via Browser (Best for Arabic/Links)
@@ -3420,7 +3420,7 @@ export default function WeeklyPlanner({ onLogout }) {
               </button>
               <button 
                 onClick={() => handlePrintWelcomePack(welcomePackModal.langMode)} 
-                className="px-6 py-2.5 bg-gradient-to-r from-orange-600 to-red-500 hover:from-orange-700 hover:to-red-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2 flex-1"
+                className="px-6 py-2.5 bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-bold text-sm flex items-center justify-center gap-2 flex-1"
               >
                 <Sparkles className="w-4 h-4" />
                 Generate
@@ -4589,7 +4589,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   <button
                     key={day}
                     onClick={() => setActiveMobileDay(day)}
-                    className={`snap-start shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all duration-300 ${isActive ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/30 scale-105' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-slate-50'}`}
+                    className={`snap-start shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all duration-300 ${isActive ? 'bg-orange-500 border-orange-500 text-white shadow-lg scale-105' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 hover:bg-slate-50'}`}
                   >
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
                       {day.substring(0, 3)}
@@ -4798,7 +4798,7 @@ export default function WeeklyPlanner({ onLogout }) {
             {/* Top Control Bar */}
             <header className="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between z-50 shrink-0 shadow-lg">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-md">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-neutral-900 dark:bg-neutral-700 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-md">
                   PF
                 </div>
                 <div>
@@ -4814,7 +4814,7 @@ export default function WeeklyPlanner({ onLogout }) {
                       viewerIframeRef.current.contentWindow.print();
                     }
                   }}
-                  className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-black text-xs px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
+                  className="bg-neutral-900 dark:bg-neutral-700 hover:bg-neutral-700 dark:hover:bg-neutral-600 text-white font-black text-xs px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl shadow-lg transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>حفظ / طباعة PDF</span>
