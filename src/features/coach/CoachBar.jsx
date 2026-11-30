@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { AlertTriangle, Activity, CalendarClock, CopyPlus, Gauge, MessageCircle, Smartphone, Stethoscope, Sun, Wrench } from 'lucide-react';
 import { weekDayTypeWarnings } from './dayType';
 import { acwrZone } from './load';
-import { classifyDay, dayLoad, weekZone, ZONE_UI, LOAD_CONFIG } from './loadModel';
+import { weekTotals, weekZone, ZONE_UI, LOAD_CONFIG } from './loadModel';
 
 const chip = 'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold whitespace-nowrap';
 const tone = {
@@ -22,13 +22,10 @@ const fmtDate = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { d
  */
 export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], onOpenTools, onOpenProgression, onOpenToday, onWhatsApp, onShowLoadInfo, onOpenAthleteScreen }) {
   // Day types are worked out from the exercises (see loadModel.js); nothing is written back.
-  const types = useMemo(() => Object.fromEntries(days.map(d => [d, classifyDay(schedule[d] || []).zone])), [days, schedule]);
-  const counts = useMemo(() => {
-    const c = { HIGH: 0, MEDIUM: 0, LOW: 0, REST: 0 };
-    days.forEach(d => { c[types[d]]++; });
-    return c;
-  }, [days, types]);
-  const totals = useMemo(() => days.reduce((a, d) => { const l = dayLoad(schedule[d] || []); return { stress: a.stress + l.stress, contacts: a.contacts + l.contacts, sets: a.sets + (schedule[d] || []).reduce((s, x) => s + (parseInt(x.sets, 10) || 0), 0) }; }, { stress: 0, contacts: 0, sets: 0 }), [days, schedule]);
+  // Same helper as the header, Workload Analytics and print, so every Load number matches.
+  const totals = useMemo(() => weekTotals(schedule, days), [days, schedule]);
+  const types = useMemo(() => Object.fromEntries(totals.perDay.map(d => [d.day, d.zone])), [totals]);
+  const counts = totals.counts;
   const week = weekZone(totals.stress, prevWeekLoads);
   const r = coach.readiness;
   const warnings = useMemo(() => {
@@ -46,7 +43,7 @@ export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], on
   return (
     <section className="pf-card mx-2 md:mx-4 mt-3 mb-1 rounded-3xl px-3 py-2.5 print:hidden" dir="ltr">
       {coach.missing && (
-        <p className="mb-2 text-[12px] font-bold text-amber-700 dark:text-amber-300" dir="rtl">
+        <p className="mb-2 text-[12px] font-bold text-[#A35200] dark:text-[#FFCA72]" dir="rtl">
           أدوات الكابتن (الاختبارات، الـ RPE، الماتشات، الإصابات) هتشتغل بعد تطبيق ملف الجداول الجديد.
         </p>
       )}
@@ -118,7 +115,7 @@ export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], on
             </p>
           )}
           {warnings.map(w => (
-            <p key={w} className="flex items-center gap-1.5 text-[12px] font-bold text-amber-700 dark:text-amber-300">
+            <p key={w} className="flex items-center gap-1.5 text-[12px] font-bold text-[#A35200] dark:text-[#FFCA72]">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {w}
             </p>
           ))}

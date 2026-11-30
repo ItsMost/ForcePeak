@@ -18,7 +18,7 @@ export function generateWelcomePackHTML({
   dayTitles, 
   weekDatesFull, 
   selectedAthlete, 
-  // calculateDayVolume, onToast are still passed by callers but not needed here
+  // onToast is still passed by callers but not needed here
   langMode = 'mix', // 'mix' | 'arabic' | 'english'
   supabase
 }) {

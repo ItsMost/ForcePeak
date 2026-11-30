@@ -3,12 +3,13 @@
  * Generates a high-fidelity print layout in a new tab using native browser printing,
  * ensuring 100% clickable links, perfect Arabic font shaping, and zero PDF character corruption.
  */
+import { dayLoad } from '../../features/coach/loadModel.js';
+
 export function generateWeeklyHTMLPrint({ 
   schedule, 
   dayTitles, 
   weekDatesFull, 
   selectedAthlete, 
-  calculateDayVolume, 
   orientation = 'portrait', 
   theme = 'crimson' 
 }) {
@@ -114,7 +115,7 @@ export function generateWeeklyHTMLPrint({
     const dateObj = weekDatesFull[dayIdx] ? new Date(weekDatesFull[dayIdx]) : null;
     const formattedDate = dateObj ? dateObj.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }) : day;
     const dayTitle = dayTitles[day] || 'Training Protocol';
-    const dayVolume = calculateDayVolume(drills);
+    const dayVolume = dayLoad(drills); // same planned load as the planner (loadModel.js)
 
     let drillsHtml = '';
     if (drills.length === 0) {
@@ -189,7 +190,7 @@ export function generateWeeklyHTMLPrint({
             <h2 class="day-name">${day.toUpperCase()}</h2>
             <div class="day-date">${formattedDate}</div>
           </div>
-          <div class="day-stats">${dayVolume.totalVolumeScore} pts Load</div>
+          <div class="day-stats">${dayVolume.stress} pts Load</div>
         </div>
         <div class="day-focus"><span>FOCUS:</span> ${dayTitle.toUpperCase()}</div>
         <div class="drills-container">

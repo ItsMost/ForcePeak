@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- schedule/drill/athlete objects are free-form JSON from Supabase */
 import { jsPDF } from 'jspdf';
+import { dayLoad } from '../features/coach/loadModel.js';
 
 export interface WeeklyPDFOptions {
   schedule: Record<string, any[]>;
@@ -7,7 +8,6 @@ export interface WeeklyPDFOptions {
   weekDatesFull: (Date | null | undefined)[];
   selectedAthlete?: any;
   weeklyStats?: any;
-  calculateDayVolume: (drills: any[]) => any;
   orientation?: 'portrait' | 'landscape';
   theme?: 'crimson' | 'navy' | 'green' | 'minimal' | 'dark';
 }
@@ -21,7 +21,6 @@ export async function generateWeeklyPDF({
   weekDatesFull, 
   selectedAthlete, 
   weeklyStats = { load: 0, intensity: 0, cnsPercentage: 0 }, 
-  calculateDayVolume, 
   orientation = 'portrait', 
   theme = 'crimson' 
 }: WeeklyPDFOptions): Promise<jsPDF> {
@@ -176,7 +175,7 @@ export async function generateWeeklyPDF({
       const dateObj = weekDatesFull[dayIndex];
       const fullDateStr = dateObj ? dateObj.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       const dayTitle = safeTxt(dayTitles[day] || 'Training Protocol');
-      const dayStats = calculateDayVolume(dayDrills);
+      const dayStats = dayLoad(dayDrills); // same planned load as the planner (loadModel.js)
 
       // 1. Premium Brand Header
       doc.setFillColor(...C.primary);
@@ -255,7 +254,7 @@ export async function generateWeeklyPDF({
       doc.setFontSize(9.5);
       doc.setFont(fName, 'bold');
       doc.setTextColor(...C.primary);
-      doc.text(`${dayStats.totalVolumeScore} pts`, margin + colWidth + 6, y + 9.5);
+      doc.text(`${dayStats.stress} pts`, margin + colWidth + 6, y + 9.5);
 
       // Col 3: Details
       doc.setFontSize(7.5);

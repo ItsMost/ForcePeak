@@ -549,42 +549,16 @@ export default function Header({
           </button>
         </div>
 
-        {/* 3. Center-Right stats indicators pill */}
+        {/* 3. Planned load chip: same number and zone colour as the CoachBar (loadModel.js). */}
         {weeklyStats && (
-          <div className="hidden 2xl:flex items-center gap-3 px-3 py-1.5 bg-slate-50 dark:bg-slate-950/40 rounded-xl border border-slate-150 dark:border-slate-850/80 order-3 shadow-sm">
-            <div className="flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Load:</span>
-              <span className="text-xs font-black text-slate-800 dark:text-white leading-none">
-                {weeklyStats.load} AU
-              </span>
-            </div>
-            
-            <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider shadow-sm leading-none ${weeklyStats.loadColor}`}>
-              {weeklyStats.loadLabel}
-            </span>
-
-            <div className="w-px h-4 bg-slate-200 dark:bg-slate-800"></div>
-
-            <div className="flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Avg Intensity:</span>
-              <span className="text-xs font-black text-slate-800 dark:text-white leading-none">
-                {weeklyStats.intensity}%
-              </span>
-            </div>
-
-            <div className="hidden 2xl:block w-px h-4 bg-slate-200 dark:bg-slate-800"></div>
-
-            <div className="hidden 2xl:flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-lg border border-blue-100 bg-blue-50/50 dark:bg-blue-950/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold uppercase tracking-wider shadow-sm leading-none">
-                CNS: {weeklyStats.cnsPercentage}%
-              </span>
-              <span className="px-2 py-0.5 rounded-lg border border-blue-100 bg-blue-50/50 dark:bg-blue-950/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold uppercase tracking-wider shadow-sm leading-none">
-                Struct: {weeklyStats.structuralPercentage}%
-              </span>
-            </div>
-          </div>
+          <span
+            className={`hidden 2xl:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-bold whitespace-nowrap order-3 ${weeklyStats.zone ? weeklyStats.loadColor : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200'}`}
+            title="Planned load = volume × intensity tier. Colour = this week ÷ average of the previous 4 weeks"
+          >
+            <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+            Load <span className="num">{weeklyStats.load}</span>
+            <span className="opacity-80">· {weeklyStats.loadLabel}{weeklyStats.ratio != null ? ` (${weeklyStats.ratio.toFixed(2)})` : ''}</span>
+          </span>
         )}
 
         {/* 4. Far Right switcher and tools */}

@@ -1,13 +1,9 @@
 import React from 'react';
-import { classifyDay, dayLoad, weekZone, ZONE_UI, LOAD_CONFIG } from './loadModel';
+import { weekTotals, weekZone, ZONE_UI, LOAD_CONFIG } from './loadModel';
 
 /** Workload analytics block driven by the new planned-load model. Display only. */
 export default function PlannedLoadPanel({ days, schedule, prevWeekLoads = [] }) {
-  const perDay = days.map((d) => ({ day: d, ...dayLoad(schedule[d] || []), zone: classifyDay(schedule[d] || []).zone }));
-  const total = perDay.reduce((s, d) => s + d.stress, 0);
-  const contacts = perDay.reduce((s, d) => s + d.contacts, 0);
-  const sprint = perDay.reduce((s, d) => s + d.sprintM, 0);
-  const heavy = perDay.reduce((s, d) => s + d.heavyReps, 0);
+  const { perDay, stress: total, contacts, sprintM: sprint, heavyReps: heavy } = weekTotals(schedule, days);
   const week = weekZone(total, prevWeekLoads);
   const wz = week.zone ? ZONE_UI[week.zone] : ZONE_UI.REST;
   const bars = [...prevWeekLoads, total];
