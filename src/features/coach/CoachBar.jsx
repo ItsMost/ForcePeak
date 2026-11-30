@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, Activity, CalendarClock, CopyPlus, Gauge, MessageCircle, Stethoscope, Sun, Wrench } from 'lucide-react';
+import { AlertTriangle, Activity, CalendarClock, CopyPlus, Gauge, MessageCircle, Smartphone, Stethoscope, Sun, Wrench } from 'lucide-react';
 import { weekDayTypeWarnings } from './dayType';
 import { acwrZone } from './load';
 import { classifyDay, dayLoad, weekZone, ZONE_UI, LOAD_CONFIG } from './loadModel';
@@ -20,7 +20,7 @@ const fmtDate = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { d
  * Week summary above the planner: High/Low/Rest rhythm, readiness, load/ACWR, injuries,
  * matches, plus the entry points to the coach tools.
  */
-export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], onOpenTools, onOpenProgression, onOpenToday, onWhatsApp, onShowLoadInfo }) {
+export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], onOpenTools, onOpenProgression, onOpenToday, onWhatsApp, onShowLoadInfo, onOpenAthleteScreen }) {
   // Day types are worked out from the exercises (see loadModel.js); nothing is written back.
   const types = useMemo(() => Object.fromEntries(days.map(d => [d, classifyDay(schedule[d] || []).zone])), [days, schedule]);
   const counts = useMemo(() => {
@@ -95,6 +95,9 @@ export default function CoachBar({ coach, days, schedule, prevWeekLoads = [], on
 
         <button type="button" onClick={onOpenToday} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
           <Sun className="w-3.5 h-3.5" /> النهارده
+        </button>
+        <button type="button" onClick={onOpenAthleteScreen} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
+          <Smartphone className="w-3.5 h-3.5" /> شاشة اللاعب
         </button>
         <button type="button" onClick={onOpenTools} className={`${btn} bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700`}>
           <Wrench className="w-3.5 h-3.5" /> أدوات اللاعب

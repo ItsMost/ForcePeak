@@ -26,6 +26,8 @@ import CoachBar from '../../features/coach/CoachBar.jsx';
 import DayCoachTools from '../../features/coach/DayCoachTools.jsx';
 import DayLoadFooter from '../../features/coach/DayLoadFooter.jsx';
 import LoadInfoDialog from '../../features/coach/LoadInfoDialog.jsx';
+import PlannedLoadPanel from '../../features/coach/PlannedLoadPanel.jsx';
+import AthleteScreenPreview from '../../features/coach/AthleteScreenPreview.jsx';
 import { dayLoad as plannedDayLoad } from '../../features/coach/loadModel';
 const ProgressionModal = lazy(() => import('../../features/coach/ProgressionModal.jsx'));
 const AthleteToolsModal = lazy(() => import('../../features/coach/AthleteToolsModal.jsx'));
@@ -121,6 +123,7 @@ export default function WeeklyPlanner({ onLogout }) {
   const [fourWeekData, setFourWeekData] = useState([]);
   const [prevWeekLoads, setPrevWeekLoads] = useState([]);
   const [showLoadInfo, setShowLoadInfo] = useState(false);
+  const [showAthleteScreen, setShowAthleteScreen] = useState(false);
   const [deployments, setDeployments] = useState([]);
 
   const { isOnline, syncStatus, setSyncStatus } = useOfflineSync(handleToast);
@@ -2851,6 +2854,7 @@ export default function WeeklyPlanner({ onLogout }) {
         </Suspense>
       )}
       <LoadInfoDialog open={showLoadInfo} onClose={() => setShowLoadInfo(false)} />
+      {showAthleteScreen && <AthleteScreenPreview open onClose={() => setShowAthleteScreen(false)} athlete={selectedAthlete} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} />}
       {toastMessage && ( <div className="fixed bottom-20 md:bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[200] animate-[bounce_0.3s_ease-out] print:hidden"><Check className="w-5 h-5 text-green-400" /><span className="font-medium text-sm">{toastMessage}</span></div> )}
       {showProfileModal && selectedAthlete && ( <Suspense fallback={null}><AthleteProfileModal athlete={selectedAthlete} onClose={() => setShowProfileModal(false)} onSave={handleSaveProfile} onDelete={handleDeleteAthlete} /></Suspense> )}
       {showPeriodizationPlanner && (
@@ -4071,6 +4075,8 @@ export default function WeeklyPlanner({ onLogout }) {
               <button onClick={() => setShowStatsModal(false)} className="p-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 rounded-full transition-colors"><X className="w-5 h-5 dark:text-white"/></button>
             </div>
             <div className="space-y-6">
+              <PlannedLoadPanel days={DAYS_OF_WEEK} schedule={schedule} prevWeekLoads={prevWeekLoads} />
+              <h4 className="pt-2 text-xs font-black uppercase tracking-wider text-neutral-400">Previous metrics</h4>
               <div className="grid grid-cols-2 gap-4">
                 <div className={`p-4 rounded-2xl border ${weeklyStats.loadColor}`}>
                   <p className="text-xs font-bold uppercase opacity-70 mb-1">Total Weekly Load</p>
@@ -4205,26 +4211,6 @@ export default function WeeklyPlanner({ onLogout }) {
                     No workload trend data available.
                   </div>
                 )}
-              </div>
-
-              {/* Daily Load breakdown */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider">Daily Load Breakdown</h4>
-                <div className="flex items-end justify-between gap-2 h-36 border-b dark:border-slate-700 pb-2">
-                    {weeklyStats.dailyData.map((data, i) => {
-                      const maxLoad = Math.max(...weeklyStats.dailyData.map(d => d.load), 1000); 
-                      const heightPercent = data.load > 0 ? (data.load / maxLoad) * 100 : 0;
-                      return (
-                        <div key={i} className="flex flex-col items-center flex-1 group h-full justify-end">
-                          <div className="text-[10px] font-bold text-slate-400 mb-1">{data.load}</div>
-                          <div className="w-full max-w-[40px] bg-slate-100 dark:bg-slate-900 rounded-t-md relative flex items-end justify-center h-full">
-                            <div className="w-full bg-orange-500 rounded-t-md transition-all duration-700" style={{ height: `${heightPercent}%`, minHeight: data.load > 0 ? '4px' : '0' }}></div>
-                          </div>
-                          <span className="text-[10px] md:text-xs font-bold text-slate-500 mt-2 uppercase">{data.day.substring(0, 3)}</span>
-                        </div>
-                      );
-                    })}
-                </div>
               </div>
 
             </div>
@@ -4400,6 +4386,7 @@ export default function WeeklyPlanner({ onLogout }) {
               schedule={schedule}
               prevWeekLoads={prevWeekLoads}
               onShowLoadInfo={() => setShowLoadInfo(true)}
+              onOpenAthleteScreen={() => setShowAthleteScreen(true)}
               onOpenTools={() => setShowCoachTools(true)}
               onOpenProgression={() => setShowProgression(true)}
               onOpenToday={() => setShowToday(true)}
