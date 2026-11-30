@@ -20,7 +20,8 @@ export default function TimelineCard({
   isSupersetEnd = false,
   supersetLabel = '',
   supersetGroup = '',
-  restriction = null
+  restriction = null,
+  compact = false
 }) {
   const [showNotes, setShowNotes] = useState(false);
   const [dropHint, setDropHint] = useState(false);
@@ -99,7 +100,7 @@ export default function TimelineCard({
 
   return (
     <div 
-      className={`relative flex gap-2.5 sm:gap-3.5 group cursor-grab active:cursor-grabbing timeline-card print-accent-${safeType} ${supersetClasses}`}
+      className={`relative flex ${compact ? 'gap-0' : 'gap-2.5 sm:gap-3.5'} group cursor-grab active:cursor-grabbing timeline-card print-accent-${safeType} ${supersetClasses}`}
       draggable={!isPreviewMode}
       onDragStart={(e) => onDragStart && onDragStart(e, day, drill, index)}
       onDragOver={(e) => { if (onDragOver) onDragOver(e); if (!dropHint) setDropHint(true); }}
@@ -108,7 +109,7 @@ export default function TimelineCard({
     >
       {dropHint && <div className="pointer-events-none absolute -top-1.5 left-0 right-0 z-30 h-[3px] rounded-full bg-neutral-900 dark:bg-white print:hidden" />}
       {/* Vertical timeline line filament link thread */}
-      {!isLast && (
+      {!isLast && !compact && (
         <div className={`absolute top-8 bottom-0 left-[15px] sm:left-[17px] w-px ${isSuperset && !isSupersetEnd ? `w-[3px] ${sStyle.line}` : 'bg-slate-200 dark:bg-slate-700'} print:bg-slate-300`}></div>
       )}
 
@@ -120,7 +121,7 @@ export default function TimelineCard({
       )}
 
       {/* Category Icon Display Status indicator */}
-      <div className={`relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center bg-white dark:bg-slate-800 shrink-0 print:border-slate-400 shadow-sm ${style.color}`}>
+      <div className={`relative z-10 w-8 h-8 rounded-full border-2 items-center justify-center bg-white dark:bg-slate-800 shrink-0 print:border-slate-400 shadow-sm print:flex ${compact ? 'hidden' : 'flex'} ${style.color}`}>
         {style.icon}
       </div>
 
@@ -207,7 +208,7 @@ export default function TimelineCard({
         {(drill.sets || (isMeters ? drill.distance : drill.reps) || drill.rest || drill.details || (drill.meanVelocity || drill.mean_velocity || drill.velocity_target_m_s || drill.targetVelocity) || (drill.peakVelocity || drill.peak_velocity || drill.rpe) || drill.velocityLoss || drill.tempo || drill.focus) && (
           <div className="flex items-center gap-1.5 mt-1 mb-1.5 flex-wrap">
             {(drill.sets || (isMeters ? drill.distance : drill.reps)) && (
-              <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+              <div className="flex items-center gap-1 flex-wrap min-w-0">
                 <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-full font-black text-[10px] tracking-wider uppercase border border-slate-200/60 dark:border-slate-700/60">
                   {drill.sets || '-'} Sets
                 </span>

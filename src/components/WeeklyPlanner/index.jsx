@@ -4407,13 +4407,13 @@ export default function WeeklyPlanner({ onLogout }) {
             />
           )}
           {/* Desktop/Print Grid Layout */}
-          <div className={`${isMobileView ? 'hidden' : 'hidden md:grid print:grid'} p-2 md:p-4 gap-2 md:gap-4 print-grid-container grid-cols-7 w-full min-w-[1120px] xl:min-w-0 print:min-w-0`}>
+          <div className={`${isMobileView ? 'hidden' : 'hidden md:grid print:grid'} p-2 md:p-4 gap-2 md:gap-4 print-grid-container grid-cols-7 w-full min-w-[1120px] xl:min-w-0 print:min-w-0 ${showLibrary ? 'md:gap-2' : ''}`}>
             {DAYS_OF_WEEK.map((day, index) => {
               const fullDateStr = isTemplateEditing ? "Training Day" : weekDatesFull[index].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
               const dayDrills = schedule[day] || [];
 
               return (
-              <div key={day} className="pf-card rounded-3xl p-2 flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0 print:p-0 print:border-0 print:rounded-none">
+              <div key={day} className={`pf-card rounded-3xl ${showLibrary ? 'p-1.5' : 'p-2'} flex flex-col w-full min-w-0 print:break-inside-avoid print:mb-0 print:p-0 print:border-0 print:rounded-none`}>
 
                 <div className={`relative mb-3 flex flex-col group rounded-[20px] p-2.5 day-header select-none transition-all duration-300 ${
                   completedDays[day] 
@@ -4502,6 +4502,7 @@ export default function WeeklyPlanner({ onLogout }) {
                         isSupersetEnd={sProps.isSupersetEnd}
                         supersetLabel={sProps.supersetLabel}
                         supersetGroup={sProps.supersetGroup}
+                        compact={showLibrary && !isMobileView}
                       />
                     );
                   })}
