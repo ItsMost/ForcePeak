@@ -1,0 +1,16 @@
+/* VOICE calm, premium coach tool; soft and airy
+   IDEA rounded training cards laid on a quiet grey desk
+   PICTURE the week board and the athlete's progress charts
+   COLOUR AND TYPE pure black and white with greys; Manrope text, Space Grotesk numbers
+   LAYOUT floating pill nav, athlete chips, card grid; one column on phones */
+:root[data-theme="dark"] { color-scheme: dark; }
+body { font-family: 'Manrope', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.num { font-family: 'Space Grotesk', 'Manrope', sans-serif; font-feature-settings: "tnum"; letter-spacing: -0.01em; }
+.soft { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -16px rgba(0,0,0,.14); }
+.dark .soft { box-shadow: none; }
+.snap-x-strip { scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: 12px; }
+.snap-x-strip::-webkit-scrollbar { display: none; }
+.snap-x-strip > * { scroll-snap-align: start; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
