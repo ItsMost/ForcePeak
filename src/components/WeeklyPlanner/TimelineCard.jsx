@@ -155,8 +155,8 @@ export default function TimelineCard({
         </div>
 
         {/* Title & Intensity Row */}
-        <div className={`flex items-start justify-between gap-x-2 gap-y-1 mb-1.5 ${compact ? 'flex-wrap' : ''}`}>
-          <h4 className="min-w-0 break-words [overflow-wrap:anywhere] text-[13.5px] md:text-[14px] font-bold text-slate-850 dark:text-slate-100 leading-snug" dir="auto">
+        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 mb-1.5">
+          <h4 className="flex-1 min-w-[7.5rem] break-words hyphens-auto text-[13.5px] md:text-[14px] font-bold text-slate-850 dark:text-slate-100 leading-snug" dir="auto">
             {drill.title || "Unnamed Exercise"}
             {restriction && (
               <span
@@ -170,7 +170,7 @@ export default function TimelineCard({
           </h4>
 
           {/* Calculated / Prescribed Weight Capsule */}
-          <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+          <div className="flex items-center gap-1 flex-wrap">
             {hasDirectWeight ? (
               <span className="px-2 py-0.5 text-[10px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 rounded-full border border-blue-200/50 dark:border-blue-800/40 shadow-xs">
                 {drill.weight} {weightUnit.toUpperCase()}
