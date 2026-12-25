@@ -1,0 +1,134 @@
+/* ==========================================================
+   PEAK FORCE floating glass
+   One material for everything that floats: header, side bar, bottom bar, menus, sheets, dialogs.
+   - .glass        bar that contains its own menus / fixed sheets. The blur sits on ::before, because
+                   backdrop-filter on the bar itself would trap those children inside it.
+   - .glass-panel  a surface with nothing fixed inside it (menus, library drawer).
+   Loaded after App.css so it wins over the old dark-mode overrides.
+   ========================================================== */
+:root {
+  --glass-tint: 255 255 255;
+  --glass-a: 0.5;
+  --glass-panel-a: 0.76;
+  --glass-dialog-a: 0.78;
+  --glass-line: rgb(0 0 0 / 0.07);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  --glass-drop: 0 1px 2px rgb(0 0 0 / 0.05), 0 14px 36px -12px rgb(0 0 0 / 0.22);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-fill: rgb(0 0 0 / 0.055);
+  --scrim: rgb(20 20 20 / 0.26);
+  --page: 240 240 241;
+}
+.dark {
+  --glass-tint: 34 34 36;
+  --glass-a: 0.56;
+  --glass-panel-a: 0.78;
+  --glass-dialog-a: 0.78;
+  --glass-line: rgb(255 255 255 / 0.1);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.03);
+  --glass-drop: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 44px -12px rgb(0 0 0 / 0.75);
+  --glass-fill: rgb(255 255 255 / 0.09);
+  --scrim: rgb(0 0 0 / 0.5);
+  --page: 10 10 10;
+}
+
+/* ---- Page backdrop: soft neutral light, so the glass has something to pick up ---- */
+.pf-page { display: flow-root; isolation: isolate; background-color: rgb(var(--page)); }
+.pf-ambient {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vmax 46vmax at 8% -8%, rgb(255 255 255), transparent 70%),
+    radial-gradient(56vmax 50vmax at 104% 18%, rgb(0 0 0 / 0.085), transparent 68%),
+    radial-gradient(64vmax 52vmax at 30% 112%, rgb(0 0 0 / 0.1), transparent 70%);
+}
+.dark .pf-ambient, .dark.pf-ambient {
+  background:
+    radial-gradient(60vmax 46vmax at 6% -10%, rgb(255 255 255 / 0.11), transparent 68%),
+    radial-gradient(52vmax 48vmax at 106% 30%, rgb(255 255 255 / 0.055), transparent 66%),
+    radial-gradient(64vmax 50vmax at 34% 114%, rgb(255 255 255 / 0.085), transparent 70%);
+}
+
+/* ---- The material ---- */
+.glass::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: rgb(var(--glass-tint) / var(--glass-a));
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+}
+.glass-panel, .dark .glass-panel {
+  background-color: rgb(var(--glass-tint) / var(--glass-panel-a)) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-rim), var(--glass-drop) !important;
+}
+/* Strips inside a glass surface let the glass show instead of painting over it */
+.glass-panel > .bg-white, .dark .glass-panel > .bg-white,
+.glass-clear, .dark .glass-clear { background-color: transparent !important; }
+/* Wells and buttons that sit on glass */
+.glass-well, .dark .glass-well { background-color: var(--glass-fill) !important; border-color: transparent !important; box-shadow: none !important; }
+
+/* Menus grow out of the control that opened them */
+.glass-menu { transform-origin: var(--menu-origin, top right); animation: glass-open 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+@keyframes glass-open { from { opacity: 0; transform: scale(0.92) translateY(-6px); } }
+
+/* ---- Content fades out as it slides under the floating header ---- */
+.pf-edge-top {
+  position: fixed; inset: 0 0 auto; height: 88px; z-index: 35; pointer-events: none;
+  background: linear-gradient(rgb(var(--page) / 0.92), rgb(var(--page) / 0));
+}
+
+/* ---- Dialogs and sheets: the page behind is blurred, the panel is glass over it ---- */
+.fixed.inset-0[class*="bg-slate-9"][class*="/"], .fixed.inset-0[class*="bg-black/"],
+.dark .fixed.inset-0[class*="bg-slate-9"][class*="/"], .dark .fixed.inset-0[class*="bg-black/"] {
+  background-color: var(--scrim) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important; backdrop-filter: blur(16px) saturate(140%) !important;
+}
+.fixed.inset-0[class*="bg-slate-9"][class*="/"] > .bg-white,
+.fixed.inset-0[class*="bg-black/"] > .bg-white {
+  background-color: rgb(var(--glass-tint) / var(--glass-dialog-a)) !important;
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-rim), 0 30px 80px -20px rgb(0 0 0 / 0.45) !important;
+}
+/* Phone: bottom sheets float off the screen edge instead of being glued to it */
+@media (max-width: 639px) {
+  .fixed.inset-0.items-end[class*="bg-slate-9"] > .bg-white {
+    width: calc(100% - 16px) !important;
+    margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 30px !important;
+  }
+}
+
+/* ---- Bottom bar (phone) ---- */
+.tabbar { transition: width 0.35s cubic-bezier(0.3, 1.2, 0.4, 1); width: min(calc(100% - 24px), 420px); }
+.tabbar[data-compact='true'] { width: min(calc(100% - 96px), 300px); }
+.tabbar-label { display: block; max-height: 14px; overflow: hidden; transition: max-height 0.25s ease, opacity 0.2s ease, margin 0.25s ease; }
+.tabbar[data-compact='true'] .tabbar-label { max-height: 0; opacity: 0; margin-top: 0; }
+.tabbar-thumb { transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.4, 1), opacity 0.2s ease; background: var(--glass-fill); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-menu { animation: none; }
+  .tabbar, .tabbar-label, .tabbar-thumb { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, .dark { --glass-a: 1; --glass-panel-a: 1; --glass-dialog-a: 1; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, .dark { --glass-a: 0.96; --glass-panel-a: 0.98; --glass-dialog-a: 1; }
+}
+@media print { .pf-ambient, .pf-edge-top { display: none !important; } .glass::before { display: none; } }
+
+/* clip (not hidden) keeps position: sticky working for the header and side bar */
+@supports (overflow-x: clip) { .pf-page { overflow-x: clip !important; } }
+
+/* Same floating sheet on wide phones, for sheets that stay at the bottom there */
+@media (min-width: 640px) and (max-width: 767px) {
+  .fixed.inset-0.items-end[class*="bg-slate-9"]:not([class*="sm:items-center"]) > .bg-white {
+    width: min(calc(100% - 16px), 560px) !important; margin-bottom: 8px !important; border-radius: 30px !important;
+  }
+}
+
+/* Quiet scrollbars, so they do not cut the rounded corners of floating surfaces */
+:where(.fixed.inset-0, .glass-panel), :where(.fixed.inset-0, .glass-panel) :where(*) { scrollbar-width: thin; scrollbar-color: rgb(127 127 127 / 0.4) transparent; }
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }

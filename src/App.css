@@ -31,7 +31,7 @@
 }
 
 /* ---- 2. Header ---- */
-.dark header,
+.dark header:not(.glass),
 .dark header.bg-white {
   background-color: var(--pf-bg-surface) !important;
   border-color: var(--pf-border) !important;
@@ -55,7 +55,7 @@
 
 .dark .dark\:bg-slate-900\/40,
 .dark .dark\:bg-slate-900\/50 {
-  background-color: rgba(15, 26, 46, 0.6) !important;
+  background-color: rgb(255 255 255 / 0.04) !important;
 }
 
 /* ---- 4. Borders — softer blue-tinted borders ---- */
@@ -90,7 +90,7 @@
 
 .dark .dark\:text-slate-400,
 .dark .text-slate-450 {
-  color: #94a3b8 !important; /* slate-400 */
+  color: #a3a3a3 !important;
 }
 
 .dark .text-slate-500,
@@ -100,13 +100,13 @@
 
 .dark .dark\:text-slate-600,
 .dark .dark\:text-slate-650 {
-  color: #475569 !important; /* slate-600 */
+  color: #5c5c5c !important;
 }
 
 /* Day header text — slightly brighter so day names are legible */
 .dark .text-slate-400.uppercase,
 .dark span.uppercase.tracking-wider {
-  color: #8a9ab5 !important;
+  color: #9c9c9c !important;
 }
 
 /* ---- 6. Input Fields & Selects ---- */
@@ -144,13 +144,13 @@
 
 /* ---- 8. Navigation Date Capsule ---- */
 .dark .dark\:bg-slate-950 {
-  background-color: rgba(8, 14, 28, 0.6) !important;
+  background-color: rgb(0 0 0 / 0.35) !important;
   box-shadow: inset 0 1px 4px rgba(0,0,0,0.3) !important;
 }
 
 /* ---- 9. Sidebar Library ---- */
 .dark .dark\:bg-slate-800.border-l,
-.dark aside {
+.dark aside:not(.glass) {
   background-color: var(--pf-bg-surface) !important;
   border-color: var(--pf-border) !important;
 }
@@ -171,7 +171,7 @@
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #2a4060;
+  background: #4a4a4a;
 }
 
 /* ---- 11. Timeline Cards — subtle glow borders ---- */
@@ -247,15 +247,15 @@
 
 .dark span[class*="text-blue-600"],
 .dark span[class*="text-blue-400"] {
-  border-color: rgba(59, 130, 246, 0.3) !important; /* blue border */
-  background-color: rgba(30, 58, 138, 0.2) !important; /* blue bg */
-  color: #3b82f6 !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+  background-color: rgb(255 255 255 / 0.07) !important;
+  color: rgb(229 229 229) !important;
 }
 
 /* ---- 14. Modal Backdrop ---- */
 .dark .bg-slate-900\/50,
 .dark .bg-slate-900\/60 {
-  background-color: rgba(4, 8, 20, 0.75) !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
   backdrop-filter: blur(8px) !important;
 }
 
@@ -329,7 +329,7 @@
 
 /* ---- 23. Drag Over State ---- */
 .dark .dark\:bg-slate-800\/30 {
-  background-color: rgba(28, 42, 66, 0.3) !important;
+  background-color: rgb(255 255 255 / 0.04) !important;
 }
 
 

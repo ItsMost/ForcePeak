@@ -4,6 +4,7 @@ import WeeklyPlanner from './components/WeeklyPlanner/index.jsx';
 import { Lock, Sparkles, Printer } from 'lucide-react';
 import './index.css';
 import './App.css';
+import './glass.css';
 
 import { supabase } from './supabaseClient';
 
@@ -174,13 +175,11 @@ function App() {
   // ---- Login ----
   if (!session) {
     return (
-      <div className="dark min-h-screen bg-pf-bg flex items-center justify-center p-4 antialiased font-sans select-none relative overflow-hidden">
-        {/* Background Decorative Gradients */}
-        <div className="absolute top-[-20%] left-[-20%] w-[60%] h-[60%] rounded-full bg-orange-600/10 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-[-20%] right-[-20%] w-[60%] h-[60%] rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" />
+      <div className="dark min-h-screen bg-pf-bg flex items-center justify-center p-4 antialiased font-sans select-none relative overflow-hidden pf-page">
+        <div className="pf-ambient" />
 
-        <div className="w-full max-w-md bg-pf-card border border-pf-border rounded-3xl p-8 shadow-2xl relative z-10 text-center">
-          <div className="w-16 h-16 bg-white text-neutral-900 rounded-full flex items-center justify-center mx-auto mb-6">
+        <div className="w-full max-w-md glass-panel rounded-[36px] p-8 relative z-10 text-center">
+          <div className="w-16 h-16 bg-neutral-100 text-neutral-900 rounded-full flex items-center justify-center mx-auto mb-6">
             <Lock className="w-7 h-7 text-neutral-900" />
           </div>
 
@@ -220,7 +219,7 @@ function App() {
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full bg-white hover:bg-neutral-200 disabled:opacity-60 text-neutral-900 font-black text-sm uppercase tracking-widest py-4 rounded-full active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              className="w-full bg-neutral-100 hover:bg-neutral-300 disabled:opacity-60 text-neutral-900 font-black text-sm uppercase tracking-widest py-4 rounded-full active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
               {loggingIn ? (
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
