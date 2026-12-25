@@ -33,7 +33,8 @@
 }
 
 /* ---- Page backdrop: soft neutral light, so the glass has something to pick up ---- */
-.pf-page { display: flow-root; isolation: isolate; background-color: rgb(var(--page)); }
+.pf-page:not(.flex) { display: flow-root; }
+.pf-page { isolation: isolate; background-color: rgb(var(--page)); }
 .pf-ambient {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
