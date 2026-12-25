@@ -120,10 +120,10 @@ export default function ExerciseLibrary({
       )}
 
       {/* Main Drawer Container - Clean Light Theme */}
-      <div className={`fixed inset-0 top-0 bottom-0 left-0 right-0 z-[999] h-screen w-screen bg-white dark:bg-slate-900 transition-all duration-300 flex flex-col shadow-2xl rounded-none border-none
-        ${showLibrary ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-full opacity-0 pointer-events-none'}
-        md:top-[76px] md:bottom-auto md:left-auto md:right-3 md:w-80 md:h-[calc(100vh-88px)] md:border md:border-black/5 md:dark:border-white/10 md:rounded-3xl md:overflow-hidden md:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.18)] md:opacity-100 md:pointer-events-auto
-        ${showLibrary ? 'md:translate-y-0 md:translate-x-0' : 'md:translate-y-0 md:translate-x-full'}
+      <div className={`glass-panel fixed inset-2 z-[999] transition-all duration-300 flex flex-col rounded-[30px] overflow-hidden
+        ${showLibrary ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[110%] opacity-0 pointer-events-none'}
+        md:top-20 md:bottom-auto md:left-auto md:right-3 md:w-80 md:h-[calc(100vh-92px)] md:opacity-100 md:pointer-events-auto
+        ${showLibrary ? 'md:translate-y-0 md:translate-x-0' : 'md:translate-y-0 md:translate-x-[110%]'}
       `}>
         
         {/* Mobile Header Bar - Refined Light Design */}
@@ -241,7 +241,7 @@ export default function ExerciseLibrary({
         </div>
 
         {/* Main Container Lists View */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-50/30 dark:bg-slate-900/20">
+        <div className="flex-1 overflow-y-auto p-3 pb-24 md:pb-3 space-y-2">
           
           {/* Tab 1: Exercises Module Archive */}
           {activeTab === 'exercises' && (

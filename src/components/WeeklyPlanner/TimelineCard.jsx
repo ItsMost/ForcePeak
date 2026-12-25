@@ -156,7 +156,7 @@ export default function TimelineCard({
 
         {/* Title & Intensity Row */}
         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 mb-1.5">
-          <h4 className="flex-1 min-w-[7.5rem] break-words hyphens-auto text-[13.5px] md:text-[14px] font-bold text-slate-850 dark:text-slate-100 leading-snug" dir="auto">
+          <h4 className="flex-1 min-w-[min(7.5rem,100%)] break-words hyphens-auto text-[13.5px] md:text-[14px] font-bold text-slate-850 dark:text-slate-100 leading-snug" dir="auto">
             {drill.title || "Unnamed Exercise"}
             {restriction && (
               <span

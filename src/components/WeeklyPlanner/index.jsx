@@ -20,6 +20,7 @@ import { DAYS_OF_WEEK, JS_DAYS, getSupersetProps, getBezierPath, distributeWeeks
 import { useToast } from './hooks/useToast.js';
 import { useDarkMode } from './hooks/useDarkMode.js';
 import { useOfflineSync } from './hooks/useOfflineSync.js';
+import { useMediaQuery } from './hooks/useMediaQuery.js';
 import { useCoachWeekData } from '../../features/coach/useCoachWeekData.js';
 import { restrictionFor as findRestriction } from '../../features/coach/coachApi.js';
 import CoachBar from '../../features/coach/CoachBar.jsx';
@@ -38,6 +39,7 @@ const NO_PREV_WEEKS = [];
 
 export default function WeeklyPlanner({ onLogout }) {
   const [isDarkMode, setIsDarkMode] = useDarkMode();
+  const narrowColumns = useMediaQuery('(max-width: 1535px)'); // 7 columns on a laptop: titles need the icon's room
   const [isMobileView, setIsMobileView] = useState(false);
   const [currentView, setCurrentView] = useState('planner');
   const [dashboardSearch, setDashboardSearch] = useState('');
@@ -2467,9 +2469,9 @@ export default function WeeklyPlanner({ onLogout }) {
     });
 
     return (
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-64px)] bg-[#F5F5F5] dark:bg-[#0a0a0a] font-sans" dir="rtl">
+      <div className="flex flex-col md:flex-row md:h-screen md:overflow-hidden -mt-16 md:-mt-[68px] font-sans" dir="rtl">
         {/* Left Side: Athletes Grid & Filters */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-6 pb-28 md:pb-8">
+        <div className="md:flex-1 md:overflow-y-auto p-4 md:p-8 flex flex-col gap-6 pt-20 md:pt-24 pb-6 md:pb-8">
           {/* Greeting / Summary Cards */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -2645,7 +2647,7 @@ export default function WeeklyPlanner({ onLogout }) {
         </div>
 
         {/* Right Side: Meso-Blocks directory sidebar */}
-        <div className="w-full md:w-80 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-6 flex flex-col gap-6 overflow-y-auto shrink-0 pb-28 md:pb-6">
+        <div className="glass-panel mx-2 mb-28 rounded-[28px] md:mx-0 md:ml-3 md:mt-20 md:mb-3 md:w-80 p-6 flex flex-col gap-6 md:overflow-y-auto shrink-0">
           <div>
             <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">
               Meso Blocks & Templates
@@ -2732,8 +2734,10 @@ export default function WeeklyPlanner({ onLogout }) {
   };
 
   return (
-    <div className={`min-h-screen w-screen max-w-full overflow-x-hidden font-sans selection:bg-neutral-900/20 transition-colors duration-200 ${isDarkMode ? 'dark bg-[#0a0a0a] text-neutral-100' : 'bg-[#F5F5F5] text-neutral-900'} print:bg-white print:text-black pb-16 md:pb-0 ${printMode === 'landscape' ? 'print-mode-landscape' : 'print-mode-portrait'}`}>
-      
+    <div className={`pf-page min-h-screen w-screen max-w-full overflow-x-hidden font-sans selection:bg-neutral-900/20 transition-colors duration-200 ${isDarkMode ? 'dark text-neutral-100' : 'text-neutral-900'} print:bg-white print:text-black pb-16 md:pb-0 ${printMode === 'landscape' ? 'print-mode-landscape' : 'print-mode-portrait'}`}>
+      <div className="pf-ambient" aria-hidden="true" />
+      <div className="pf-edge-top print:hidden" aria-hidden="true" />
+
       <ConfirmDeleteModal
         open={!!deleteDialog.open}
         title={deleteDialog.title}
@@ -2753,7 +2757,7 @@ export default function WeeklyPlanner({ onLogout }) {
       )}
       <LoadInfoDialog open={showLoadInfo} onClose={() => setShowLoadInfo(false)} />
       {showAthleteScreen && <AthleteScreenPreview open onClose={() => setShowAthleteScreen(false)} athlete={selectedAthlete} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} />}
-      {toastMessage && ( <div className="fixed bottom-20 md:bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[200] animate-[bounce_0.3s_ease-out] print:hidden"><Check className="w-5 h-5 text-green-400" /><span className="font-medium text-sm">{toastMessage}</span></div> )}
+      {toastMessage && ( <div className="fixed bottom-28 md:bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 z-[200] animate-[bounce_0.3s_ease-out] print:hidden"><Check className="w-5 h-5 text-green-400" /><span className="font-medium text-sm">{toastMessage}</span></div> )}
       {showProfileModal && selectedAthlete && ( <Suspense fallback={null}><AthleteProfileModal athlete={selectedAthlete} onClose={() => setShowProfileModal(false)} onSave={handleSaveProfile} onDelete={handleDeleteAthlete} /></Suspense> )}
       {showPeriodizationPlanner && (
         <Suspense fallback={null}>
@@ -4188,7 +4192,7 @@ export default function WeeklyPlanner({ onLogout }) {
       {currentView === 'dashboard' ? (
         renderDashboard()
       ) : (
-        <div className="flex flex-col md:flex-row md:items-start w-full md:min-h-[calc(100vh-64px)] relative print:h-auto print:overflow-visible bg-[#F5F5F5] dark:bg-[#0a0a0a]">
+        <div className="flex flex-col md:flex-row md:items-start w-full md:min-h-[calc(100vh-64px)] relative print:h-auto print:overflow-visible">
         
         <Sidebar 
           isPreviewMode={isPreviewMode} setIsPreviewMode={setIsPreviewMode} 
@@ -4360,7 +4364,7 @@ export default function WeeklyPlanner({ onLogout }) {
                         isSupersetEnd={sProps.isSupersetEnd}
                         supersetLabel={sProps.supersetLabel}
                         supersetGroup={sProps.supersetGroup}
-                        compact={showLibrary && !isMobileView}
+                        compact={(showLibrary || narrowColumns) && !isMobileView}
                       />
                     );
                   })}

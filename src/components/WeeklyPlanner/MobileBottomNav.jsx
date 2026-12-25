@@ -1,9 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Calendar, LayoutDashboard, Library, BarChart3, MoreHorizontal, X,
   Copy, ClipboardPaste, Undo2, Redo2, FileDown, Sparkles, FileText,
   Eye, EyeOff, Trash2, Play, CalendarPlus, ChevronUp
 } from 'lucide-react';
+
+const TABS = [
+  ['planner', 'الجدول', Calendar],
+  ['dashboard', 'اللاعبين', LayoutDashboard],
+  ['library', 'المكتبة', Library],
+  ['stats', 'التحليلات', BarChart3],
+  ['actions', 'المزيد', MoreHorizontal],
+];
+
+/** True while the reader is scrolling down (window or any inner vertical scroller). */
+function useCompactOnScroll() {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const last = new WeakMap();
+    const onScroll = (e) => {
+      const el = e.target === document ? document.scrollingElement : e.target;
+      if (!el || el.scrollHeight - el.clientHeight < 80) return;
+      const y = el.scrollTop;
+      const prev = last.get(el) ?? 0;
+      if (y < 40) setCompact(false);
+      else if (Math.abs(y - prev) < 8) return;
+      else setCompact(y > prev);
+      last.set(el, y);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+  return compact;
+}
 
 export default function MobileBottomNav({
   currentView, setCurrentView,
@@ -19,9 +48,9 @@ export default function MobileBottomNav({
 }) {
   const [showActionsSheet, setShowActionsSheet] = useState(false);
 
-  const isPlannerActive = currentView === 'planner' && !showLibrary;
-  const isDashboardActive = currentView === 'dashboard' && !showLibrary;
-  const isLibraryActive = showLibrary;
+  const compact = useCompactOnScroll();
+  const activeKey = showActionsSheet ? 'actions' : showLibrary ? 'library' : currentView;
+  const activeIndex = TABS.findIndex(([key]) => key === activeKey);
 
   const handleTabClick = (tab) => {
     if (tab === 'planner') {
@@ -41,80 +70,39 @@ export default function MobileBottomNav({
 
   return (
     <>
-      {/* 📱 1. Mobile Bottom Navigation Bar */}
-      <nav 
+      {/* 📱 1. Floating glass bottom bar. Shrinks to icons while scrolling down, comes back on scroll up. */}
+      <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 z-[80] md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800 px-2 py-1.5 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.4)] flex items-center justify-around print:hidden select-none"
+        data-compact={compact}
+        className="tabbar glass fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] z-[80] md:hidden rounded-full p-1.5 print:hidden select-none"
       >
-        {/* Tab 1: Planner */}
-        <button
-          onClick={() => handleTabClick('planner')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            isPlannerActive 
-              ? 'text-orange-500 font-black' 
-              : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-bold'
-          }`}
-        >
-          <div className={`p-1.5 rounded-xl transition-all ${isPlannerActive ? 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-500' : ''}`}>
-            <Calendar className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[10px] tracking-tight mt-0.5 leading-none">الجدول</span>
-        </button>
-
-        {/* Tab 2: Athletes / Dashboard */}
-        <button
-          onClick={() => handleTabClick('dashboard')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            isDashboardActive 
-              ? 'text-orange-500 font-black' 
-              : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-bold'
-          }`}
-        >
-          <div className={`p-1.5 rounded-xl transition-all ${isDashboardActive ? 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-500' : ''}`}>
-            <LayoutDashboard className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[10px] tracking-tight mt-0.5 leading-none">اللاعبين</span>
-        </button>
-
-        {/* Tab 3: Exercise Library */}
-        <button
-          onClick={() => handleTabClick('library')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
-            isLibraryActive 
-              ? 'text-orange-500 font-black' 
-              : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-bold'
-          }`}
-        >
-          <div className={`p-1.5 rounded-xl transition-all ${isLibraryActive ? 'bg-orange-500/10 dark:bg-orange-500/20 text-orange-500' : ''}`}>
-            <Library className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[10px] tracking-tight mt-0.5 leading-none">المكتبة</span>
-        </button>
-
-        {/* Tab 4: Workload Analytics */}
-        <button
-          onClick={() => handleTabClick('stats')}
-          className="flex flex-col items-center justify-center flex-1 py-1 rounded-2xl transition-all duration-200 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-bold active:scale-95"
-        >
-          <div className="p-1.5 rounded-xl">
-            <BarChart3 className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[10px] tracking-tight mt-0.5 leading-none">التحليلات</span>
-        </button>
-
-        {/* Tab 5: More Actions Sheet Trigger */}
-        <button
-          onClick={() => handleTabClick('actions')}
-          className="flex flex-col items-center justify-center flex-1 py-1 rounded-2xl transition-all duration-200 text-slate-400 dark:text-slate-500 hover:text-orange-500 font-bold active:scale-95"
-        >
-          <div className="p-1.5 rounded-xl relative">
-            <MoreHorizontal className="w-5 h-5 stroke-[2.2]" />
-            {(canUndo || isEditingBlock) && (
-              <span className="w-2 h-2 rounded-full bg-orange-500 absolute top-1 right-1 animate-pulse"></span>
-            )}
-          </div>
-          <span className="text-[10px] tracking-tight mt-0.5 leading-none">المزيد</span>
-        </button>
+        <div className="relative grid grid-cols-5">
+          <span
+            aria-hidden="true"
+            className="tabbar-thumb absolute inset-y-0 left-0 w-1/5 rounded-full"
+            style={{ transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`, opacity: activeIndex < 0 ? 0 : 1 }}
+          />
+          {TABS.map(([key, label, Icon], i) => (
+            <button
+              key={key}
+              type="button"
+              aria-label={label}
+              aria-current={activeIndex === i ? 'page' : undefined}
+              onClick={() => handleTabClick(key)}
+              className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-full transition-transform active:scale-90 ${
+                activeIndex === i ? 'text-neutral-950 dark:text-white' : 'text-neutral-600 dark:text-neutral-300'
+              }`}
+            >
+              <span className="relative">
+                <Icon className={`w-[22px] h-[22px] ${activeIndex === i ? 'stroke-[2.5]' : 'stroke-[1.9]'}`} />
+                {key === 'actions' && (canUndo || isEditingBlock) && (
+                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-neutral-900 dark:bg-neutral-100" />
+                )}
+              </span>
+              <span className={`tabbar-label mt-0.5 text-[10px] leading-[14px] ${activeIndex === i ? 'font-extrabold' : 'font-semibold'}`}>{label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
 
       {/* 📋 2. Week Actions Bottom Sheet (Modal Sheet) */}
