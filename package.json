@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "backup": "node backup/export.mjs",
     "backup:counts": "node backup/export.mjs --counts",
-    "test": "node --test tests/loadModel.test.mjs"
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

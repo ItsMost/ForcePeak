@@ -378,7 +378,7 @@ export default function ExerciseLibrary({
                           ))}
                         </div>
                       </div>
-                      <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex gap-0.5 touch-visible opacity-0 group-hover:opacity-100 transition-opacity">
                         <button onClick={(e) => { e.stopPropagation(); onEditDrill(drill); }} className="p-1 text-slate-400 hover:text-blue-500" title="Edit Drill"><Edit2 className="w-3 h-3" /></button>
                         <button onClick={(e) => { e.stopPropagation(); onDeleteDrill(drill.id); }} className="p-1 text-slate-400 hover:text-red-500" title="Delete Drill"><Trash2 className="w-3 h-3" /></button>
                       </div>
@@ -410,7 +410,7 @@ export default function ExerciseLibrary({
                       </div>
                       <button 
                         onClick={() => onDeleteTemplate(tpl.id)} 
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500 shrink-0"
+                        className="touch-visible opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500 shrink-0"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -463,7 +463,7 @@ export default function ExerciseLibrary({
                     {onApplyWeekTemplate && (
                       <button onClick={() => onApplyWeekTemplate(tpl)} className="px-2 py-1 text-[10px] font-black bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-2xs transition-colors uppercase">Apply</button>
                     )}
-                    <button onClick={() => onDeleteTemplate(tpl.id)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500 shrink-0"><Trash2 className="w-3 h-3" /></button>
+                    <button onClick={() => onDeleteTemplate(tpl.id)} className="touch-visible opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500 shrink-0"><Trash2 className="w-3 h-3" /></button>
                   </div>
                 </div>
               ))
@@ -533,7 +533,7 @@ export default function ExerciseLibrary({
                                   setEditingProgramId(prog.id);
                                   setTempProgramName(prog.program_name);
                                 }} 
-                                className="opacity-0 group-hover/title:opacity-100 p-0.5 text-slate-400 hover:text-blue-500 transition-opacity"
+                                className="touch-visible opacity-0 group-hover/title:opacity-100 p-0.5 text-slate-400 hover:text-blue-500 transition-opacity"
                                 title="Rename"
                               >
                                 <Edit3 className="w-3 h-3" />
@@ -545,7 +545,7 @@ export default function ExerciseLibrary({
                         <div className="flex items-center gap-1 shrink-0">
                           <button onClick={() => onApplyProgram(prog)} className="px-2 py-1 text-[10px] font-black bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-2xs transition-colors uppercase">Apply</button>
                           <button onClick={() => onEditProgram && onEditProgram(prog)} className="px-2 py-1 text-[10px] font-black bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 rounded-lg shadow-2xs transition-colors uppercase border border-slate-200 dark:border-slate-700">Edit</button>
-                          <button onClick={() => onDeleteProgram(prog.id)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => onDeleteProgram(prog.id)} className="touch-visible opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </div>
 
@@ -630,7 +630,7 @@ export default function ExerciseLibrary({
                                   setEditingProgramId(macro.id);
                                   setTempProgramName(macro.program_name);
                                 }} 
-                                className="opacity-0 group-hover/title:opacity-100 p-0.5 text-slate-400 hover:text-blue-500 transition-opacity"
+                                className="touch-visible opacity-0 group-hover/title:opacity-100 p-0.5 text-slate-400 hover:text-blue-500 transition-opacity"
                                 title="Rename"
                               >
                                 <Edit3 className="w-3 h-3" />
@@ -642,7 +642,7 @@ export default function ExerciseLibrary({
                         <div className="flex items-center gap-1 shrink-0">
                           <button onClick={() => onApplyMacro(macro)} className="px-2 py-1 text-[10px] font-black bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-2xs transition-colors uppercase">Apply</button>
                           <button onClick={() => onEditMacro && onEditMacro(macro)} className="px-2 py-1 text-[10px] font-black bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 rounded-lg shadow-2xs transition-colors uppercase border border-slate-200 dark:border-slate-700">Edit</button>
-                          <button onClick={() => onDeleteMacro(macro.id)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => onDeleteMacro(macro.id)} className="touch-visible opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </div>
 

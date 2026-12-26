@@ -95,7 +95,7 @@
 @media (max-width: 639px) {
   .fixed.inset-0.items-end[class*="bg-slate-9"] > .bg-white {
     width: calc(100% - 16px) !important;
-    margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 8px calc(8px + var(--sab)) !important;
     border-radius: 30px !important;
   }
 }

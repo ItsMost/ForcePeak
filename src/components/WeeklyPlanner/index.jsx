@@ -21,6 +21,9 @@ import { useToast } from './hooks/useToast.js';
 import { useDarkMode } from './hooks/useDarkMode.js';
 import { useOfflineSync } from './hooks/useOfflineSync.js';
 import { useMediaQuery } from './hooks/useMediaQuery.js';
+import { workoutSaver } from '../../lib/workoutSaver.js';
+import { saturdayOf, nextSaturdayStr, saturdayLabel, programRows, addDays } from '../../lib/deployPlan.js';
+import { settlePendingEdits, loadPrograms, writeDeployment, deployErrorText } from '../../lib/deployWorkouts.js';
 import { useCoachWeekData } from '../../features/coach/useCoachWeekData.js';
 import { restrictionFor as findRestriction } from '../../features/coach/coachApi.js';
 import CoachBar from '../../features/coach/CoachBar.jsx';
@@ -36,6 +39,12 @@ const TodayPanel = lazy(() => import('../../features/coach/TodayPanel.jsx'));
 const SendWorkoutModal = lazy(() => import('../../features/coach/SendWorkoutModal.jsx'));
 
 const NO_PREV_WEEKS = [];
+
+/** Same day in another month, limited to that month's last day (31 Jan + 1 = 28 Feb). */
+const shiftMonth = (date, delta) => {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + delta + 1, 0).getDate();
+  return new Date(date.getFullYear(), date.getMonth() + delta, Math.min(date.getDate(), lastDay));
+};
 
 export default function WeeklyPlanner({ onLogout }) {
   const [isDarkMode, setIsDarkMode] = useDarkMode();
@@ -131,7 +140,19 @@ export default function WeeklyPlanner({ onLogout }) {
   const [showAthleteScreen, setShowAthleteScreen] = useState(false);
   const [deployments, setDeployments] = useState([]);
 
-  const { isOnline, syncStatus, setSyncStatus } = useOfflineSync(handleToast);
+  const { isOnline, syncStatus, setSyncStatus, syncOfflineQueue } = useOfflineSync(handleToast);
+
+  // ---- Which saved week is really on screen. A live day is only saved when this matches. ----
+  const loadedKeyRef = useRef(null);      // 'athleteId|weekStart' that finished loading
+  const screenKeyRef = useRef(null);      // 'athleteId|weekStart' the planner currently shows
+  const keepHistoryRef = useRef(false);   // reload after a deploy: keep Undo working
+  const [weekReload, setWeekReload] = useState(0);
+  const [weekLoadError, setWeekLoadError] = useState(false);
+  const reloadWeek = (keepHistory = false) => {
+    loadedKeyRef.current = null;
+    keepHistoryRef.current = keepHistory;
+    setWeekReload(n => n + 1);
+  };
 
   const handleExportPDF = () => {
     setPrintStudioModal({
@@ -194,6 +215,7 @@ export default function WeeklyPlanner({ onLogout }) {
     setWelcomePackModal({ isOpen: false, langMode: 'mix' });
     try {
       const { generateWelcomePackHTML } = await import('./welcomePackPrinter.js');
+      const packId = Date.now();
       const htmlContent = generateWelcomePackHTML({
         schedule,
         dayTitles,
@@ -201,13 +223,15 @@ export default function WeeklyPlanner({ onLogout }) {
         selectedAthlete: athletes.find(a => a.id === selectedAthleteId),
         langMode: lang,
         supabase,
-        onToast: handleToast
+        onUploaded: (link) => setHtmlViewerModal(prev => (prev.packId === packId ? { ...prev, link, linkState: link ? 'ready' : 'failed' } : prev))
       });
       if (htmlContent) {
         setHtmlViewerModal({
           isOpen: true,
           htmlContent,
-          title: 'PEAK FORCE Welcome Pack'
+          title: 'PEAK FORCE Welcome Pack',
+          packId,
+          linkState: 'uploading'
         });
         handleToast('PEAK FORCE Welcome Pack Ready!');
       }
@@ -429,6 +453,41 @@ export default function WeeklyPlanner({ onLogout }) {
   };
   useEffect(() => { fetchDeployments(selectedAthleteId); }, [selectedAthleteId]);
 
+
+  // ---- Day titles are saved shortly after typing stops, not on every letter ----
+  const titleEditsRef = useRef({}); // day -> { timer, save }
+  const latestRef = useRef({});
+  useEffect(() => { latestRef.current = { schedule, dayTitles, pushToHistory }; });
+  const cancelTitleEdit = (day) => {
+    const edit = titleEditsRef.current[day];
+    if (edit) clearTimeout(edit.timer);
+    delete titleEditsRef.current[day];
+    return edit;
+  };
+  const flushTitle = (day, withHistory = true) => {
+    const edit = cancelTitleEdit(day);
+    if (!edit) return;
+    const now = latestRef.current;
+    if (withHistory) now.pushToHistory(now.schedule, now.dayTitles);
+    edit.save();
+  };
+  const flushAllTitles = (withHistory) => Object.keys(titleEditsRef.current).forEach(day => flushTitle(day, withHistory));
+
+  // Must stay above the loading effects: a waiting title is saved for the athlete/week it was typed in.
+  useEffect(() => { flushAllTitles(false); }, [
+    selectedAthleteId, weekStartDateStr, isEditingBlock, isEditingMeso, isEditingMacro, selectedBlockId, selectedMesoId, selectedMacroId,
+    activeBlockPhaseIndex, activeBlockWeekIndex, activeMesoWeekIndex, activeMacroWeekIndex,
+  ]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flushAllTitles(true); };
+    const onLeave = () => flushAllTitles(false);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onLeave);
+    };
+  }, []);
 
   // Effect to load the selected Block Template details and initialize its phases/weeks
   useEffect(() => {
@@ -691,31 +750,62 @@ export default function WeeklyPlanner({ onLogout }) {
 
   // Standard Athlete Live plan week fetcher (only executes if NOT in template block editing mode)
   useEffect(() => {
-    if (isEditingBlock || isEditingMeso || isEditingMacro) return;
-    const fetchWeekData = async () => {
-      if (!selectedAthleteId) return;
-      setIsLoading(true);
-      const endStr = getDbDateStr(weekDatesFull[6]);
-      const { data } = await supabase.from('agilitylap_workouts').select('*').eq('athlete_id', selectedAthleteId).gte('workout_date', weekStartDateStr).lte('workout_date', endStr);
+    if (isEditingBlock || isEditingMeso || isEditingMacro) {
+      loadedKeyRef.current = null;
+      screenKeyRef.current = null;
+      keepHistoryRef.current = false;
+      return undefined;
+    }
+    if (!selectedAthleteId) return undefined;
 
+    let cancelled = false;
+    const key = `${selectedAthleteId}|${weekStartDateStr}`;
+    const keepHistory = keepHistoryRef.current && screenKeyRef.current === key; // never another athlete's history
+    keepHistoryRef.current = false;
+    loadedKeyRef.current = null;
+    setWeekLoadError(false);
+
+    const show = (rows, withHistory) => {
       const newSchedule = {}; const newTitles = {}; const newCompleted = {};
       DAYS_OF_WEEK.forEach((day) => { newSchedule[day] = []; newTitles[day] = ''; newCompleted[day] = false; });
-
-      if (data) {
-        data.forEach(record => {
-          const recordDate = new Date(record.workout_date); const dayName = JS_DAYS[recordDate.getDay()];
-          if (dayName && DAYS_OF_WEEK.includes(dayName)) { 
-            newSchedule[dayName] = record.drills || []; 
-            newTitles[dayName] = record.workout_title || ''; 
-            newCompleted[dayName] = record.is_completed || false;
-          }
-        });
-      }
+      rows.forEach(record => {
+        const dayName = DAYS_OF_WEEK[weekDatesFull.findIndex(d => getDbDateStr(d) === record.workout_date)];
+        if (!dayName) return;
+        newSchedule[dayName] = record.drills || [];
+        newTitles[dayName] = record.workout_title || '';
+        newCompleted[dayName] = record.is_completed || false;
+      });
       setSchedule(newSchedule); setDayTitles(newTitles); setCompletedDays(newCompleted);
+      if (withHistory) { pushToHistory(newSchedule, newTitles, newCompleted); return; }
       setHistory([{ schedule: JSON.parse(JSON.stringify(newSchedule)), titles: JSON.parse(JSON.stringify(newTitles)), completed: JSON.parse(JSON.stringify(newCompleted)) }]);
-      setHistoryIndex(0); setIsLoading(false);
-    }; fetchWeekData();
-  }, [selectedAthleteId, weekStartDateStr, isEditingBlock, isEditingMeso, isEditingMacro]);
+      setHistoryIndex(0);
+    };
+
+    // Never leave another athlete's (or week's) exercises under this name while loading.
+    if (screenKeyRef.current !== key) { screenKeyRef.current = key; show([], false); }
+
+    const fetchWeekData = async () => {
+      setIsLoading(true);
+      const unsavedBefore = workoutSaver.unsavedFor(selectedAthleteId);
+      const { data, error } = await supabase.from('agilitylap_workouts').select('*').eq('athlete_id', selectedAthleteId).gte('workout_date', weekStartDateStr).lte('workout_date', getDbDateStr(weekDatesFull[6]));
+      if (cancelled) return;
+      setIsLoading(false);
+      if (error) {
+        console.error('Loading the week failed:', error);
+        setWeekLoadError(true); // the week stays locked: nothing on screen may be saved over it
+        return;
+      }
+      // Edits still on their way (or waiting offline) are newer than what the database answered.
+      const byDate = Object.fromEntries((data || []).map(r => [r.workout_date, r]));
+      show(Object.values({ ...byDate, ...unsavedBefore, ...workoutSaver.unsavedFor(selectedAthleteId) }), keepHistory);
+      loadedKeyRef.current = key;
+    };
+    fetchWeekData();
+    return () => { cancelled = true; };
+  }, [selectedAthleteId, weekStartDateStr, isEditingBlock, isEditingMeso, isEditingMacro, weekReload]);
+
+  // Back online after a failed load: try again.
+  useEffect(() => { if (isOnline && weekLoadError) reloadWeek(); }, [isOnline]);
 
   useEffect(() => {
     if (isEditingBlock || isEditingMeso || isEditingMacro) return;
@@ -783,6 +873,7 @@ export default function WeeklyPlanner({ onLogout }) {
   }, [selectedAthleteId, weekStartDateStr, currentView, isEditingBlock, isEditingMeso, isEditingMacro]);
 
   const autoSaveDay = async (day, drillsToSave, titleToSave, isCompletedToSave) => {
+    cancelTitleEdit(day); // this save already carries the newest title
     const finalTitle = titleToSave !== undefined ? titleToSave : (dayTitles[day] || '');
     const finalDrills = drillsToSave !== undefined ? drillsToSave : (schedule[day] || []);
     const finalCompleted = isCompletedToSave !== undefined ? isCompletedToSave : (completedDays[day] || false);
@@ -910,41 +1001,33 @@ export default function WeeklyPlanner({ onLogout }) {
     }
 
     if (!selectedAthleteId) return;
-    const dateStr = getDbDateStr(weekDatesFull[DAYS_OF_WEEK.indexOf(day)]);
+    if (loadedKeyRef.current !== `${selectedAthleteId}|${weekStartDateStr}`) {
+      handleToast('الأسبوع لسه محمّلش، فالتعديل ده متحفظش');
+      return;
+    }
     const payload = { 
       athlete_id: selectedAthleteId, 
-      workout_date: dateStr, 
+      workout_date: getDbDateStr(weekDatesFull[DAYS_OF_WEEK.indexOf(day)]), 
       workout_title: finalTitle, 
       drills: finalDrills,
       is_completed: finalCompleted
     };
 
-    if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-      const queue = JSON.parse(localStorage.getItem('agilitylap_offline_queue') || '[]');
-      const filteredQueue = queue.filter(item => !(item.athlete_id === selectedAthleteId && item.workout_date === dateStr));
-      filteredQueue.push(payload);
-      localStorage.setItem('agilitylap_offline_queue', JSON.stringify(filteredQueue));
+    setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+    const result = await workoutSaver.save(payload);
+    if (result === 'superseded') return;
+    if (result === 'queued') {
       setSyncStatus('offline');
-      handleToast('Saved offline locally!');
-      return;
-    }
-
-    try {
-      setSyncStatus('syncing');
-      const { error } = await supabase.from('agilitylap_workouts').upsert(payload, { onConflict: 'athlete_id,workout_date' });
-      if (error) throw error;
+      handleToast(navigator.onLine ? 'Network failure, saved offline' : 'Saved offline locally!');
+    } else if (workoutSaver.queueLength()) {
+      syncOfflineQueue(); // the connection works again: send what was waiting
+    } else if (!workoutSaver.isBusy()) {
       setSyncStatus('synced');
-    } catch (err) {
-      const queue = JSON.parse(localStorage.getItem('agilitylap_offline_queue') || '[]');
-      const filteredQueue = queue.filter(item => !(item.athlete_id === selectedAthleteId && item.workout_date === dateStr));
-      filteredQueue.push(payload);
-      localStorage.setItem('agilitylap_offline_queue', JSON.stringify(filteredQueue));
-      setSyncStatus('offline');
-      handleToast('Network failure, saved offline');
     }
   };
 
   const handleUndo = () => { 
+    flushAllTitles(false);
     if (historyIndex > 0) { 
       const newIndex = historyIndex - 1; 
       const prevState = history[newIndex]; 
@@ -1106,64 +1189,34 @@ export default function WeeklyPlanner({ onLogout }) {
     if (!program) return;
     setBlockConfirmModal({ isOpen: false, program: null });
     setIsLoading(true);
-    
-    for (let i = 0; i < program.weeks.length; i++) {
-      const futureWeekStart = new Date(currentWeekStart);
-      futureWeekStart.setDate(futureWeekStart.getDate() + (i * 7));
-      const weekTemplateObject = program.weeks[i].drills || {};
-      const targetBlockTitle = program.weeks[i].title || 'Block Workout';
-      
-      for (let j = 0; j < DAYS_OF_WEEK.length; j++) {
-        const dayDate = new Date(futureWeekStart);
-        dayDate.setDate(dayDate.getDate() + j);
-        
-        let clonedDrills = [];
-        if (weekTemplateObject && !Array.isArray(weekTemplateObject)) {
-          clonedDrills = (weekTemplateObject[DAYS_OF_WEEK[j]] || []).map((drill, idx) => ({ ...drill, id: `block-${Date.now()}-${i}-${j}-${idx}` }));
-        } else if (Array.isArray(weekTemplateObject)) {
-          clonedDrills = weekTemplateObject.map((drill, idx) => ({ ...drill, id: `block-${Date.now()}-${i}-${j}-${idx}` }));
-        }
-        
-        await supabase.from('agilitylap_workouts').upsert({ 
-          athlete_id: selectedAthleteId, 
-          workout_date: getDbDateStr(dayDate), 
-          workout_title: targetBlockTitle, 
-          drills: clonedDrills 
-        }, { onConflict: 'athlete_id,workout_date' });
-      }
+    const athleteId = selectedAthleteId;
+
+    try {
+      flushAllTitles(true);
+      await settlePendingEdits(athleteId);
+      const start = new Date(currentWeekStart);
+      const marked = await writeDeployment(
+        programRows({ athleteId, weeks: program.weeks, start, idPrefix: 'block' }),
+        // Deployment record for calendar visualization
+        [{
+          athlete_id: athleteId,
+          program_id: program.id,
+          program_name: program.program_name,
+          program_type: 'meso',
+          start_date: getDbDateStr(start),
+          end_date: getDbDateStr(addDays(start, program.weeks.length * 7 - 1)),
+          color: PHASE_COLORS[deployments.length % PHASE_COLORS.length].hex
+        }]
+      );
+      fetchDeployments(athleteId);
+      handleToast(marked ? `Meso-Block "${program.program_name}" deployed successfully!` : 'البرنامج اتطبق، بس علامته على التقويم متسجلتش');
+    } catch (err) {
+      console.error(err);
+      handleToast(deployErrorText(err));
+    } finally {
+      setIsLoading(false);
+      reloadWeek(true);
     }
-    
-    const { data } = await supabase.from('agilitylap_workouts').select('*').eq('athlete_id', selectedAthleteId).gte('workout_date', weekStartDateStr).lte('workout_date', getDbDateStr(weekDatesFull[6]));
-    const newSchedule = {}; const newTitles = {}; const newCompleted = {}; DAYS_OF_WEEK.forEach((day) => { newSchedule[day] = []; newTitles[day] = ''; newCompleted[day] = false; });
-    if (data) { 
-      data.forEach(record => { 
-        const dayName = JS_DAYS[new Date(record.workout_date).getDay()]; 
-        if (dayName) { 
-          newSchedule[dayName] = record.drills || []; 
-          newTitles[dayName] = record.workout_title || ''; 
-          newCompleted[dayName] = record.is_completed || false;
-        } 
-      }); 
-    }
-    setSchedule(newSchedule); setDayTitles(newTitles); setCompletedDays(newCompleted); pushToHistory(newSchedule, newTitles, newCompleted); setIsLoading(false); 
-
-
-    // Save deployment record for calendar visualization
-    const deployStartDate = getDbDateStr(new Date(currentWeekStart));
-    const deployEndDate = (() => { const d = new Date(currentWeekStart); d.setDate(d.getDate() + (program.weeks.length * 7) - 1); return getDbDateStr(d); })();
-    const colorIndex = deployments.length % PHASE_COLORS.length;
-    await supabase.from('periodization_deployments').insert([{
-      athlete_id: selectedAthleteId,
-      program_id: program.id,
-      program_name: program.program_name,
-      program_type: 'meso',
-      start_date: deployStartDate,
-      end_date: deployEndDate,
-      color: PHASE_COLORS[colorIndex].hex
-    }]);
-    fetchDeployments(selectedAthleteId);
-
-    handleToast(`Meso-Block "${program.program_name}" deployed successfully!`);
   };
 
   const handleSaveMacroCycle = async () => {
@@ -1212,120 +1265,45 @@ export default function WeeklyPlanner({ onLogout }) {
     setMacroConfirmModal({ isOpen: false, macro: null, startDate: '' });
     setIsLoading(true);
 
+    const athleteId = selectedAthleteId;
+
     try {
-      const startBaseDate = new Date(startDate);
-      let currentWeekOffset = 0;
+      flushAllTitles(true);
+      await settlePendingEdits(athleteId);
+      const start = saturdayOf(startDate);
       const blocksChain = macro.weeks?.[0]?.blocksChain || [];
+      const byId = await loadPrograms(blocksChain.map(b => ({ id: b.blockId, name: b.blockName })));
 
-      for (let blockIndex = 0; blockIndex < blocksChain.length; blockIndex++) {
-        const blockItem = blocksChain[blockIndex];
-        const { data: progDetails, error: fetchErr } = await supabase
-          .from('agilitylap_programs')
-          .select('*')
-          .eq('id', blockItem.blockId)
-          .single();
-
-        if (fetchErr || !progDetails) {
-          console.error('Error fetching block details:', fetchErr);
-          continue;
-        }
-
-        const program = progDetails;
-        const totalWeeksInBlock = program.weeks?.length || 0;
-
-        for (let i = 0; i < totalWeeksInBlock; i++) {
-          const futureWeekStart = new Date(startBaseDate);
-          futureWeekStart.setDate(futureWeekStart.getDate() + ((currentWeekOffset + i) * 7));
-          const weekTemplateObject = program.weeks[i].drills || {};
-          const targetBlockTitle = program.weeks[i].title || 'Block Workout';
-
-          for (let j = 0; j < DAYS_OF_WEEK.length; j++) {
-            const dayDate = new Date(futureWeekStart);
-            dayDate.setDate(dayDate.getDate() + j);
-
-            let clonedDrills = [];
-            if (weekTemplateObject && !Array.isArray(weekTemplateObject)) {
-              clonedDrills = (weekTemplateObject[DAYS_OF_WEEK[j]] || []).map((drill, idx) => ({ 
-                ...drill, 
-                id: `macro-${Date.now()}-${blockIndex}-${i}-${j}-${idx}-${Math.random()}` 
-              }));
-            } else if (Array.isArray(weekTemplateObject)) {
-              clonedDrills = weekTemplateObject.map((drill, idx) => ({ 
-                ...drill, 
-                id: `macro-${Date.now()}-${blockIndex}-${i}-${j}-${idx}-${Math.random()}` 
-              }));
-            }
-
-            await supabase.from('agilitylap_workouts').upsert({ 
-              athlete_id: selectedAthleteId, 
-              workout_date: getDbDateStr(dayDate), 
-              workout_title: targetBlockTitle, 
-              drills: clonedDrills 
-            }, { onConflict: 'athlete_id,workout_date' });
-          }
-        }
-
-        currentWeekOffset += totalWeeksInBlock;
-      }
-
-      const { data: refreshedWorkouts } = await supabase
-        .from('agilitylap_workouts')
-        .select('*')
-        .eq('athlete_id', selectedAthleteId)
-        .gte('workout_date', weekStartDateStr)
-        .lte('workout_date', getDbDateStr(weekDatesFull[6]));
-      
-      const newSchedule = {}; 
-      const newTitles = {}; 
-      const newCompleted = {};
-      DAYS_OF_WEEK.forEach((day) => { newSchedule[day] = []; newTitles[day] = ''; newCompleted[day] = false; });
-      
-      if (refreshedWorkouts) { 
-        refreshedWorkouts.forEach(record => { 
-          const dayName = JS_DAYS[new Date(record.workout_date).getDay()]; 
-          if (dayName) { 
-            newSchedule[dayName] = record.drills || []; 
-            newTitles[dayName] = record.workout_title || ''; 
-            newCompleted[dayName] = record.is_completed || false;
-          } 
-        }); 
-      }
-      
-      setSchedule(newSchedule); 
-      setDayTitles(newTitles); 
-      setCompletedDays(newCompleted);
-      pushToHistory(newSchedule, newTitles, newCompleted);
-      setIsLoading(false); 
-
-      // Save deployment records for each Meso block within the Macro
+      const rows = [];
+      const records = [];
       let weekOffset = 0;
-      for (let bi = 0; bi < blocksChain.length; bi++) {
-        const blockItem = blocksChain[bi];
-        const blockWeeks = blockItem.weeksCount || 4;
-        const blockStart = new Date(startBaseDate);
-        blockStart.setDate(blockStart.getDate() + (weekOffset * 7));
-        const blockEnd = new Date(blockStart);
-        blockEnd.setDate(blockEnd.getDate() + (blockWeeks * 7) - 1);
-        const colorIndex = bi % PHASE_COLORS.length;
-        await supabase.from('periodization_deployments').insert([{
-          athlete_id: selectedAthleteId,
+      blocksChain.forEach((blockItem, bi) => {
+        const { weeks } = byId.get(String(blockItem.blockId));
+        if (!weeks.length) return;
+        const blockStart = addDays(start, weekOffset * 7);
+        rows.push(...programRows({ athleteId, weeks, start: blockStart, idPrefix: 'macro' }));
+        records.push({
+          athlete_id: athleteId,
           program_id: macro.id,
           program_name: blockItem.blockName || macro.program_name,
           program_type: 'macro',
           start_date: getDbDateStr(blockStart),
-          end_date: getDbDateStr(blockEnd),
-          color: PHASE_COLORS[colorIndex].hex
-        }]);
-        weekOffset += blockWeeks;
-      }
-      fetchDeployments(selectedAthleteId);
+          end_date: getDbDateStr(addDays(blockStart, weeks.length * 7 - 1)),
+          color: PHASE_COLORS[bi % PHASE_COLORS.length].hex
+        });
+        weekOffset += weeks.length;
+      });
+      if (!rows.length) { handleToast('Please select at least one Meso-Cycle block!'); return; }
 
-      handleToast(`Macro-Cycle "${macro.program_name}" deployed across ${currentWeekOffset} weeks!`);
-
+      const marked = await writeDeployment(rows, records);
+      fetchDeployments(athleteId);
+      handleToast(marked ? `Macro-Cycle "${macro.program_name}" deployed across ${weekOffset} weeks!` : 'البرنامج اتطبق، بس علامته على التقويم متسجلتش');
     } catch (err) {
-      setIsLoading(false);
       console.error(err);
-      handleToast('Error deploying Macro-Cycle.');
+      handleToast(deployErrorText(err));
+    } finally {
+      setIsLoading(false);
+      reloadWeek(true);
     }
   };
 
@@ -1508,7 +1486,11 @@ export default function WeeklyPlanner({ onLogout }) {
   };
 
   const handleDeleteExercise = (day, id) => { const updatedDrills = schedule[day].filter(w => w.id !== id); const newSchedule = { ...schedule, [day]: updatedDrills }; setSchedule(newSchedule); pushToHistory(newSchedule, dayTitles); autoSaveDay(day, updatedDrills, dayTitles[day]); };
-  const handleDayTitleChange = (day, newTitle) => { const newTitles = { ...dayTitles, [day]: newTitle }; setDayTitles(newTitles); pushToHistory(schedule, newTitles); autoSaveDay(day, schedule[day], newTitle); };
+  const handleDayTitleChange = (day, newTitle) => {
+    const newTitles = { ...dayTitles, [day]: newTitle }; setDayTitles(newTitles);
+    cancelTitleEdit(day);
+    titleEditsRef.current[day] = { save: () => autoSaveDay(day, schedule[day], newTitle), timer: setTimeout(() => flushTitle(day), 700) };
+  };
   
   const handleToggleDayCompleted = async (day) => {
     if (isTemplateEditing) return;
@@ -1851,7 +1833,8 @@ export default function WeeklyPlanner({ onLogout }) {
         throw new Error('The block template does not contain any phases or weeks!');
       }
 
-      const start = new Date(startDate);
+      await settlePendingEdits(athleteId);
+      const start = saturdayOf(startDate);
       let currentWeekStart = new Date(start);
 
       const workoutsToUpsert = [];
@@ -1913,10 +1896,11 @@ export default function WeeklyPlanner({ onLogout }) {
       
       if (selectedAthleteId === athleteId) {
         setCurrentDate(new Date(start));
+        reloadWeek();
       }
     } catch (err) {
       console.error(err);
-      handleToast('Error deploying template.');
+      handleToast(deployErrorText(err));
     } finally {
       setIsLoading(false);
     }
@@ -2338,7 +2322,7 @@ export default function WeeklyPlanner({ onLogout }) {
             </div>
 
             {/* Days Grid — same as weekly planner */}
-            <div className="grid grid-cols-7 p-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-7 print:grid-cols-7 p-4 gap-4">
               {wk.days.map((day) => {
                 const drills = day.workoutRecord?.drills || [];
                 const title = day.workoutRecord?.workout_title || '';
@@ -2752,7 +2736,7 @@ export default function WeeklyPlanner({ onLogout }) {
           <ProgressionModal open={showProgression} onClose={() => setShowProgression(false)} athlete={selectedAthlete} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} onDone={handleToast} />
           <AthleteToolsModal open={showCoachTools} onClose={() => setShowCoachTools(false)} athlete={selectedAthlete} coach={coach} onToast={handleToast} onProfileUpdated={handleProfileFieldUpdated} />
           <TodayPanel open={showToday} onClose={() => setShowToday(false)} athletes={athletes} onSelectAthlete={(id) => { setSelectedAthleteId(id); localStorage.setItem('lastSelectedAthlete', id); }} />
-          {showSend && <SendWorkoutModal open onClose={() => setShowSend(false)} athlete={selectedAthlete} whatsapp={coach.contact?.whatsapp} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} onToast={handleToast} />}
+          {showSend && <SendWorkoutModal open onClose={() => setShowSend(false)} athlete={selectedAthlete} whatsapp={coach.contact?.whatsapp} contactReady={coach.settled} days={DAYS_OF_WEEK} schedule={schedule} dayTitles={dayTitles} weekDatesFull={weekDatesFull} onToast={handleToast} />}
         </Suspense>
       )}
       <LoadInfoDialog open={showLoadInfo} onClose={() => setShowLoadInfo(false)} />
@@ -2770,6 +2754,7 @@ export default function WeeklyPlanner({ onLogout }) {
             await fetchDeployments(selectedAthleteId);
             await fetchLibraryData();
           }}
+          onDeployed={() => reloadWeek(true)}
           selectedBlockId={selectedBlockId}
           setSelectedBlockId={setSelectedBlockId}
           isEditingBlock={isEditingBlock}
@@ -2811,7 +2796,7 @@ export default function WeeklyPlanner({ onLogout }) {
             <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 p-3.5 rounded-2xl mb-6">
               <div className="flex items-center gap-2 bg-white dark:bg-slate-850 border border-slate-150 dark:border-slate-800/80 rounded-xl p-1 shadow-sm">
                 <button 
-                  onClick={() => setCurrentDate(new Date(currentDate.setMonth(currentDate.getMonth() - 1)))} 
+                  onClick={() => setCurrentDate(shiftMonth(currentDate, -1))} 
                   className="p-1.5 sm:p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-500 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -2820,7 +2805,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   {currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })}
                 </span>
                 <button 
-                  onClick={() => setCurrentDate(new Date(currentDate.setMonth(currentDate.getMonth() + 1)))} 
+                  onClick={() => setCurrentDate(shiftMonth(currentDate, 1))} 
                   className="p-1.5 sm:p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-500 transition-colors"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -3516,6 +3501,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   onChange={(e) => setMacroConfirmModal({...macroConfirmModal, startDate: e.target.value})} 
                   className="w-full px-4 py-2 border rounded-xl dark:bg-slate-900 dark:border-slate-700 dark:text-white text-sm outline-none focus:ring-2 focus:ring-blue-500" 
                 />
+                {macroConfirmModal.startDate && <p className="mt-1.5 text-xs font-bold text-blue-600 dark:text-blue-400" dir="rtl">هيبدأ من {saturdayLabel(macroConfirmModal.startDate)}، لأن أسبوع البرنامج بيبدأ السبت</p>}
               </div>
             </div>
             <div className="flex gap-3">
@@ -4124,6 +4110,7 @@ export default function WeeklyPlanner({ onLogout }) {
                   onChange={(e) => setDeployBlockModal({ ...deployBlockModal, startDate: e.target.value })}
                   className="w-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 dark:text-white font-bold"
                 />
+                {deployBlockModal.startDate && <p className="mt-1.5 text-xs font-bold text-blue-600 dark:text-blue-400" dir="rtl">هيبدأ من {saturdayLabel(deployBlockModal.startDate)}، لأن أسبوع البرنامج بيبدأ السبت</p>}
                 <p className="text-[10px] text-slate-400 mt-1">
                   ⚠️ Note: All phases and weeks will be deployed consecutively starting from this date.
                 </p>
@@ -4214,6 +4201,12 @@ export default function WeeklyPlanner({ onLogout }) {
             renderFourWeekView()
           ) : (
             <>
+          {weekLoadError && !isTemplateEditing && (
+            <div className="mx-2 md:mx-4 mt-3 flex items-center justify-between gap-3 rounded-3xl bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300 print:hidden" dir="rtl" role="alert">
+              <span>الأسبوع محمّلش. مش هيتحفظ أي تعديل لحد ما يحمّل، عشان البرنامج المكتوب ميضيعش.</span>
+              <button type="button" onClick={() => reloadWeek()} className="shrink-0 rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700">جرّب تاني</button>
+            </div>
+          )}
           
           {/* Premium Printed Report Header */}
           <div className="hidden print:flex flex-col border-b-2 border-slate-900 pb-4 mb-6 pt-4 px-4">
@@ -4308,6 +4301,7 @@ export default function WeeklyPlanner({ onLogout }) {
                       <textarea
                         data-autoresize
                         value={dayTitles[day] || ''}
+                        onBlur={() => flushTitle(day)}
                         onChange={(e) => handleDayTitleChange(day, e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
@@ -4527,6 +4521,7 @@ export default function WeeklyPlanner({ onLogout }) {
                       <textarea 
                         data-autoresize
                         value={dayTitles[day] || ''} 
+                        onBlur={() => flushTitle(day)}
                         onChange={(e) => handleDayTitleChange(day, e.target.value)} 
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
@@ -4637,7 +4632,7 @@ export default function WeeklyPlanner({ onLogout }) {
                onApplyWeekTemplate={handleApplyWeekTemplate} 
                onApplyDayTemplate={handleApplyDayTemplate} 
                onOpenCreateMacro={() => setCreateMacroModal({...createMacroModal, isOpen: true, name: '', tags: '', blocksChain: [{ blockId: '', blockName: '', weeksCount: 0 }]})}
-               onApplyMacro={(macro) => setMacroConfirmModal({ isOpen: true, macro, startDate: getDbDateStr(new Date()) })}
+               onApplyMacro={(macro) => setMacroConfirmModal({ isOpen: true, macro, startDate: nextSaturdayStr() })}
                onDeleteMacro={handleDeleteProgramBlock}
                onRenameProgram={handleRenameProgramBlock}
                onEditProgram={(prog) => {
@@ -4692,6 +4687,22 @@ export default function WeeklyPlanner({ onLogout }) {
                 </button>
               </div>
             </header>
+
+            {htmlViewerModal.linkState && (
+              <div className="flex shrink-0 items-center gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200" dir="rtl">
+                {htmlViewerModal.linkState === 'uploading' && <span>بجهّز اللينك…</span>}
+                {htmlViewerModal.linkState === 'failed' && <span className="text-red-300">اللينك متعملش (مشكلة في الرفع). اقفل واعمل الكتيّب تاني، أو احفظه PDF.</span>}
+                {htmlViewerModal.linkState === 'ready' && (
+                  <>
+                    <input readOnly dir="ltr" value={htmlViewerModal.link} onFocus={(e) => e.target.select()} aria-label="لينك الكتيّب" className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-slate-200" />
+                    <button type="button" className="shrink-0 rounded-lg bg-orange-500 px-3 py-2 text-white" onClick={async () => {
+                      try { await navigator.clipboard.writeText(htmlViewerModal.link); handleToast('اللينك اتنسخ'); }
+                      catch { handleToast('مقدرتش أنسخ. اضغط على اللينك وانسخه بإيدك'); }
+                    }}>انسخ اللينك</button>
+                  </>
+                )}
+              </div>
+            )}
 
             {/* Iframe View */}
             <main className="flex-1 w-full h-full relative overflow-hidden bg-[#121212]">

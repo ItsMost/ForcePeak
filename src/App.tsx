@@ -5,6 +5,7 @@ import { Lock, Sparkles, Printer } from 'lucide-react';
 import './index.css';
 import './App.css';
 import './glass.css';
+import './phone.css';
 
 import { supabase } from './supabaseClient';
 
@@ -155,6 +156,9 @@ function App() {
           <iframe
             ref={iframeRef}
             srcDoc={viewPackHtml}
+            /* Packs are plain pages. No allow-scripts: a file someone else uploaded can never run code here.
+               allow-same-origin + allow-modals are only for the print button above. */
+            sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox"
             className="w-full h-full border-none"
             title="PEAK FORCE Welcome Pack"
           />
