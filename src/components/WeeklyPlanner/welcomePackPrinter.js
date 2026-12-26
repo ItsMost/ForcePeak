@@ -18,7 +18,7 @@ export function generateWelcomePackHTML({
   dayTitles, 
   weekDatesFull, 
   selectedAthlete, 
-  // onToast is still passed by callers but not needed here
+  onUploaded, // (link | null) => void, once the shareable copy is uploaded or failed
   langMode = 'mix', // 'mix' | 'arabic' | 'english'
   supabase
 }) {
@@ -1041,16 +1041,13 @@ export function generateWelcomePackHTML({
       .from('welcome-packs')
       .upload(filename, blob, { contentType: 'text/html', cacheControl: '3600' })
       .then(({ error }) => {
-        if (error) {
-          console.error('Cloud backup note:', error.message);
-        } else {
-          const publicUrl = `${window.location.origin}/?view-pack=${filename}`;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(publicUrl).catch(err => console.error(err));
-          }
-        }
+        if (error) throw error;
+        onUploaded?.(`${window.location.origin}/?view-pack=${filename}`);
       })
-      .catch(err => console.error('Cloud backup error:', err));
+      .catch(err => {
+        console.error('Cloud backup error:', err);
+        onUploaded?.(null);
+      });
   }
 
   return htmlContent;

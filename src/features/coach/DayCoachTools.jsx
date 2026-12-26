@@ -46,6 +46,7 @@ export default function DayCoachTools({ coach, dateStr, drills = [], compact }) 
         <button
           type="button"
           onClick={() => setOpen(true)}
+          disabled={!coach.canLog}
           className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition-colors ${log ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900' : 'bg-white dark:bg-neutral-800 text-neutral-500 hover:text-neutral-900 dark:hover:text-white ring-1 ring-black/5 dark:ring-white/10'}`}
           title="سجّل RPE ومدة السيشن والـ CMJ"
         >

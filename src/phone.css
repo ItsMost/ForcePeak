@@ -1,0 +1,41 @@
+/* ==========================================================
+   PEAK FORCE on phones: no zooming, and nothing under the iPhone clock.
+   --sat / --sab = the iPhone safe areas (0 on every other screen). Loaded last.
+   ========================================================== */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+
+html {
+  touch-action: pan-x pan-y; /* scroll only: no pinch, no double-tap zoom */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+body { background-color: rgb(var(--page)); padding-top: var(--sat); padding-bottom: 0; }
+
+/* Solid strip behind the clock and battery (iOS draws them in white) */
+body::before {
+  content: ''; position: fixed; inset: 0 0 auto; height: var(--sat);
+  background: #0a0a0a; z-index: 2147483000; pointer-events: none;
+}
+
+/* iOS zooms the page when a focused field is smaller than 16px */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea { font-size: 16px !important; }
+}
+
+/* Windows and sheets start below the clock */
+.fixed.inset-0:not(.pf-ambient) { top: var(--sat); }
+.fixed.inset-0.h-screen { height: auto; }
+
+@media (max-width: 767px) {
+  .min-h-screen { min-height: calc(100vh - var(--sat)); min-height: calc(100dvh - var(--sat)); }
+  .h-screen:not(.fixed) { height: calc(100vh - var(--sat)); height: calc(100dvh - var(--sat)); }
+
+  .fixed.inset-0 > [class*='max-h-[9'] { max-height: calc(100vh - var(--sat) - var(--sab) - 16px) !important; max-height: calc(100dvh - var(--sat) - var(--sab) - 16px) !important; }
+  .fixed.inset-0 > [class*=' h-[98vh]'] { height: calc(100vh - var(--sat) - var(--sab) - 16px); height: calc(100dvh - var(--sat) - var(--sab) - 16px); }
+  .fixed.inset-0.items-end > :not(.bg-white) { padding-bottom: var(--sab); }
+  .glass-panel.fixed.inset-2 { top: calc(var(--sat) + 8px); bottom: calc(var(--sab) + 8px); }
+}
+
+/* Buttons that appear on mouse hover stay visible where there is no mouse */
+@media (hover: none) { .touch-visible { opacity: 1 !important; } }
+
+@media print { body { padding-top: 0; } body::before { display: none; } }

@@ -7,18 +7,23 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const todayStr = () => ymd(new Date());
 
+const EMPTY = { athleteId: null, week: null, logs: [], events: [], notes: [], tests: [], defs: [], contact: null, missing: false, loaded: false, failed: false };
+
 /**
  * Coach-tool data for one athlete and the visible week.
  * Reads only the new pf_* tables. `missing` = migration not applied yet.
  */
 export function useCoachWeekData({ athlete, weekDatesFull, enabled }) {
-  const [state, setState] = useState({ logs: [], events: [], notes: [], tests: [], defs: [], contact: null, missing: false, loaded: false });
+  const [stored, setState] = useState(EMPTY);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion(v => v + 1), []);
 
   const weekStart = weekDatesFull?.[0] ? ymd(weekDatesFull[0]) : null;
   const weekEnd = weekDatesFull?.[6] ? ymd(weekDatesFull[6]) : null;
   const athleteId = athlete?.id || null;
+  // Never show (or send, or save) one athlete's data under another athlete's name.
+  const state = stored.athleteId === athleteId ? stored : EMPTY;
+  const settled = state.loaded && state.week === weekStart; // this athlete + this week has answered
 
   useEffect(() => {
     if (!enabled || !athleteId || !weekStart) return;
@@ -37,8 +42,11 @@ export function useCoachWeekData({ athlete, weekDatesFull, enabled }) {
         api.getContact(athleteId),
       ]);
       if (cancelled) return;
-      const missing = [logs, events, notes, tests, defs, contact].some(r => r.missing);
+      const all = [logs, events, notes, tests, defs, contact];
+      const missing = all.some(r => r.missing);
+      const failed = all.some(r => r.error && !r.missing);
       setState({
+        athleteId, week: weekStart, failed,
         logs: logs.data || [], events: events.data || [], notes: notes.data || [],
         tests: tests.data || [], defs: defs.data || [], contact: contact.data || null,
         missing, loaded: true,
@@ -73,5 +81,5 @@ export function useCoachWeekData({ athlete, weekDatesFull, enabled }) {
     return res;
   }, [athleteId, refresh]);
 
-  return { ...state, ...derived, refresh, saveLog, addReadinessCmj, weekStart, weekEnd, enabled: !!enabled && !!athleteId };
+  return { ...state, ...derived, settled, canLog: settled && !state.failed, refresh, saveLog, addReadinessCmj, weekStart, weekEnd, enabled: !!enabled && !!athleteId };
 }

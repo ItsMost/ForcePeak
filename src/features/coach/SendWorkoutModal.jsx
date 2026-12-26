@@ -11,7 +11,7 @@ const FORMATS = [['image', 'صورة', ImageIcon], ['pdf', 'PDF', FileText], ['t
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Send one chosen day to the athlete as image / PDF / text. Read-only (nothing is saved). */
-export default function SendWorkoutModal({ open, onClose, athlete, whatsapp, days, schedule, dayTitles, weekDatesFull, onToast }) {
+export default function SendWorkoutModal({ open, onClose, athlete, whatsapp, contactReady = true, days, schedule, dayTitles, weekDatesFull, onToast }) {
   const firstDay = useMemo(() => {
     const today = ymd(new Date());
     const ti = (weekDatesFull || []).findIndex((d) => d && ymd(d) === today);
@@ -38,6 +38,8 @@ export default function SendWorkoutModal({ open, onClose, athlete, whatsapp, day
     if (!open || !drills.length || format === 'text') { setFile(null); return undefined; }
     let cancelled = false;
     setBusy(true); setError('');
+    setFile(null); // the previous day's file must never be sent under this day
+    setPreview((old) => { if (old) URL.revokeObjectURL(old); return ''; });
     (async () => {
       try {
         const canvas = await renderWorkoutCanvas(data);
@@ -132,13 +134,13 @@ export default function SendWorkoutModal({ open, onClose, athlete, whatsapp, day
           {format === 'pdf' && !!drills.length && <p className="pt-1 text-center text-[11px] text-slate-500">الـ PDF صفحة واحدة بنفس شكل الصورة</p>}
         </div>
 
-        {!whatsapp && <p className="mt-2 text-[11px] text-slate-500">مفيش رقم واتساب للاعب ده — هتختار الشات بنفسك (تقدر تضيف الرقم من أدوات اللاعب).</p>}
+        {contactReady && !whatsapp && <p className="mt-2 text-[11px] text-slate-500">مفيش رقم واتساب للاعب ده — هتختار الشات بنفسك (تقدر تضيف الرقم من أدوات اللاعب).</p>}
         {error && <p className="mt-2 text-sm font-bold text-red-600">{error}</p>}
 
         <div className="mt-4 flex flex-wrap gap-2">
           {format === 'text' ? (
             <>
-              <button type="button" disabled={!drills.length} onClick={() => window.open(chatLink(text), '_blank', 'noopener')} className={primary}>
+              <button type="button" disabled={!drills.length || !contactReady} onClick={() => window.open(chatLink(text), '_blank', 'noopener')} className={primary}>
                 <MessageCircle className="w-4 h-4" /> ابعت على واتساب
               </button>
               <button type="button" disabled={!drills.length} onClick={copyText} className={secondary}><Copy className="w-4 h-4" /> انسخ</button>
@@ -150,7 +152,7 @@ export default function SendWorkoutModal({ open, onClose, athlete, whatsapp, day
                   <Send className="w-4 h-4" /> شارك (واتساب)
                 </button>
               )}
-              <button type="button" disabled={busy || !file} onClick={downloadAndOpen} className={shareable ? secondary : primary}>
+              <button type="button" disabled={busy || !file || !contactReady} onClick={downloadAndOpen} className={shareable ? secondary : primary}>
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} نزّل وافتح واتساب
               </button>
               <button type="button" disabled={busy || !file} onClick={() => downloadBlob(file, file.name)} className={`${secondary} flex-none px-4`} title="نزّل بس">

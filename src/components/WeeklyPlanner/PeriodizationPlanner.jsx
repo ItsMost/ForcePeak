@@ -8,6 +8,8 @@ import ConfirmDeleteModal from './ConfirmDeleteModal.jsx';
 
 
 import { DAYS_OF_WEEK } from './plannerUtils.js';
+import { saturdayOf, nextSaturdayStr, saturdayLabel, programRows, phaseNameRows, addDays } from '../../lib/deployPlan.js';
+import { settlePendingEdits, loadPrograms, writeDeployment, deployErrorText } from '../../lib/deployWorkouts.js';
 
 const PHASE_COLORS = [
   { hex: '#3b82f6', border: 'border-blue-500', bg: 'bg-blue-50/10 dark:bg-blue-500/10', text: 'text-blue-500', label: 'Blue (Base)' },
@@ -108,7 +110,7 @@ const PREDEFINED_PHASES = [
 ];
 
 export default function PeriodizationPlanner({
-  athlete, onClose, handleToast, programs, refreshDeploymentsCallback,
+  athlete, onClose, handleToast, programs, refreshDeploymentsCallback, onDeployed,
   selectedBlockId, setSelectedBlockId,
   setIsEditingBlock,
   setActiveBlockPhaseIndex,
@@ -138,7 +140,7 @@ export default function PeriodizationPlanner({
   const [renameSeasonName, setRenameSeasonName] = useState('');
   const [showDeploySeasonModal, setShowDeploySeasonModal] = useState(false);
   const [deploySeasonAthleteId, setDeploySeasonAthleteId] = useState('');
-  const [deploySeasonStartDate, setDeploySeasonStartDate] = useState(() => getDbDateStr(new Date()));
+  const [deploySeasonStartDate, setDeploySeasonStartDate] = useState(() => nextSaturdayStr());
 
   // Click-and-Drag selection states
   const [isDraggingSelection, setIsDraggingSelection] = useState(false);
@@ -317,110 +319,57 @@ export default function PeriodizationPlanner({
     }
     setIsLoading(true);
     try {
-      const baseStart = new Date(deploySeasonStartDate);
-      
-      for (const dep of stagedDeployments) {
-        if (!dep.program_id) {
-          // Custom phase segment (no underlying program template)
-          const blockStartOffsetDays = (dep.start_week - 1) * 7;
-          const blockStartDate = new Date(baseStart);
-          blockStartDate.setDate(blockStartDate.getDate() + blockStartOffsetDays);
+      const athleteId = deploySeasonAthleteId;
+      await settlePendingEdits(athleteId);
+      const baseStart = saturdayOf(deploySeasonStartDate);
+      const startOf = (dep) => addDays(baseStart, (dep.start_week - 1) * 7);
+      const withProgram = stagedDeployments.filter(dep => dep.program_id);
+      const nameOnly = stagedDeployments.filter(dep => !dep.program_id);
+      const byId = await loadPrograms(withProgram.map(dep => ({ id: dep.program_id, name: dep.program_name })));
 
-          for (let i = 0; i < dep.weeks_count; i++) {
-            const futureWeekStart = new Date(blockStartDate);
-            futureWeekStart.setDate(futureWeekStart.getDate() + (i * 7));
+      const rows = [];
+      const record = (dep, weeksCount, color) => ({
+        athlete_id: athleteId,
+        program_id: dep.program_id || null,
+        program_name: dep.program_name,
+        start_date: getDbDateStr(startOf(dep)),
+        end_date: getDbDateStr(addDays(startOf(dep), weeksCount * 7 - 1)),
+        color
+      });
+      const records = [];
+      withProgram.forEach(dep => {
+        const { weeks } = byId.get(String(dep.program_id));
+        rows.push(...programRows({ athleteId, weeks, start: startOf(dep), idPrefix: 'deployed-season' }));
+        records.push(record(dep, weeks.length, dep.color));
+      });
 
-            for (let j = 0; j < DAYS_OF_WEEK.length; j++) {
-              const dayDate = new Date(futureWeekStart);
-              dayDate.setDate(dayDate.getDate() + j);
-
-              await supabase.from('agilitylap_workouts').upsert({
-                athlete_id: deploySeasonAthleteId,
-                workout_date: getDbDateStr(dayDate),
-                workout_title: dep.program_name,
-                drills: []
-              }, { onConflict: 'athlete_id,workout_date' });
-            }
-          }
-
-          const deployEndDate = new Date(blockStartDate);
-          deployEndDate.setDate(deployEndDate.getDate() + (dep.weeks_count * 7) - 1);
-
-          await supabase.from('periodization_deployments').insert([{
-            athlete_id: deploySeasonAthleteId,
-            program_id: null,
-            program_name: dep.program_name,
-            start_date: getDbDateStr(blockStartDate),
-            end_date: getDbDateStr(deployEndDate),
-            color: dep.color || '#8B5CF6'
-          }]);
-
-          continue;
-        }
-
-        const { data: program } = await supabase
-          .from('agilitylap_programs')
-          .select('*')
-          .eq('id', dep.program_id)
-          .single();
-
-        if (!program || !program.weeks) continue;
-
-        const blockStartOffsetDays = (dep.start_week - 1) * 7;
-        const blockStartDate = new Date(baseStart);
-        blockStartDate.setDate(blockStartDate.getDate() + blockStartOffsetDays);
-
-        for (let i = 0; i < program.weeks.length; i++) {
-          const futureWeekStart = new Date(blockStartDate);
-          futureWeekStart.setDate(futureWeekStart.getDate() + (i * 7));
-          const weekTemplateObject = program.weeks[i].drills || {};
-          const targetBlockTitle = program.weeks[i].title || 'Block Workout';
-
-          for (let j = 0; j < DAYS_OF_WEEK.length; j++) {
-            const dayDate = new Date(futureWeekStart);
-            dayDate.setDate(dayDate.getDate() + j);
-
-            let clonedDrills = [];
-            if (weekTemplateObject && !Array.isArray(weekTemplateObject)) {
-              clonedDrills = (weekTemplateObject[DAYS_OF_WEEK[j]] || []).map((drill, idx) => ({ 
-                ...drill, 
-                id: `deployed-season-${Date.now()}-${i}-${j}-${idx}-${Math.random()}` 
-              }));
-            } else if (Array.isArray(weekTemplateObject)) {
-              clonedDrills = weekTemplateObject.map((drill, idx) => ({ 
-                ...drill, 
-                id: `deployed-season-${Date.now()}-${i}-${j}-${idx}-${Math.random()}` 
-              }));
-            }
-
-            await supabase.from('agilitylap_workouts').upsert({
-              athlete_id: deploySeasonAthleteId,
-              workout_date: getDbDateStr(dayDate),
-              workout_title: targetBlockTitle,
-              drills: clonedDrills
-            }, { onConflict: 'athlete_id,workout_date' });
-          }
-        }
-
-        const deployEndDate = new Date(blockStartDate);
-        deployEndDate.setDate(deployEndDate.getDate() + (program.weeks.length * 7) - 1);
-
-        await supabase.from('periodization_deployments').insert([{
-          athlete_id: deploySeasonAthleteId,
-          program_id: dep.program_id,
-          program_name: dep.program_name,
-          start_date: getDbDateStr(blockStartDate),
-          end_date: getDbDateStr(deployEndDate),
-          color: dep.color
-        }]);
+      // Custom phases are only a name: they may fill empty days, never replace a written one.
+      if (nameOnly.length) {
+        const starts = nameOnly.map(startOf);
+        const ends = nameOnly.map(dep => addDays(startOf(dep), dep.weeks_count * 7 - 1));
+        const { data: existing, error: readError } = await supabase
+          .from('agilitylap_workouts')
+          .select('workout_date, workout_title, drills')
+          .eq('athlete_id', athleteId)
+          .gte('workout_date', getDbDateStr(new Date(Math.min(...starts))))
+          .lte('workout_date', getDbDateStr(new Date(Math.max(...ends))));
+        if (readError) throw readError;
+        const programDays = [...rows]; // where two names overlap, the later one wins (as it always did)
+        nameOnly.forEach(dep => {
+          rows.push(...phaseNameRows({ athleteId, title: dep.program_name, start: startOf(dep), weeksCount: dep.weeks_count, existing, planned: programDays }));
+          records.push(record(dep, dep.weeks_count, dep.color || '#8B5CF6'));
+        });
       }
+      if (!records.length) { handleToast('الخطة لسه فاضية: ضيف مراحل الأول'); return; }
 
-      handleToast('Season plan deployed successfully to athlete!');
+      const marked = await writeDeployment(rows, records);
+      handleToast(marked ? 'Season plan deployed successfully to athlete!' : 'الخطة اتطبقت، بس علامتها على التقويم متسجلتش');
       setShowDeploySeasonModal(false);
-      if (refreshDeploymentsCallback) refreshDeploymentsCallback(deploySeasonAthleteId);
+      if (refreshDeploymentsCallback) refreshDeploymentsCallback(athleteId);
+      onDeployed?.();
     } catch (err) {
       console.error(err);
-      handleToast('Error deploying season plan.');
+      handleToast(deployErrorText(err));
     } finally {
       setIsLoading(false);
     }
@@ -1014,7 +963,8 @@ export default function PeriodizationPlanner({
       const details = program.weeks?.[0] || {};
       const phases = details.phases || [];
 
-      const start = new Date(startDate);
+      await settlePendingEdits(athleteId);
+      const start = saturdayOf(startDate);
       let currentWeekStart = new Date(start);
       const workoutsToUpsert = [];
       let totalWeeksDeployed = 0;
@@ -1070,10 +1020,11 @@ export default function PeriodizationPlanner({
       }]);
 
       handleToast(`Template "${program.program_name}" applied successfully!`);
+      onDeployed?.();
       onClose(); // close planner modal
     } catch (err) {
       console.error(err);
-      handleToast('Error applying block template.');
+      handleToast(deployErrorText(err));
     } finally {
       setIsLoading(false);
     }
@@ -1621,6 +1572,7 @@ export default function PeriodizationPlanner({
                   onChange={(e) => setShowDeployModal({ ...showDeployModal, startDate: e.target.value })}
                   className="w-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 dark:text-white font-bold"
                 />
+                {showDeployModal.startDate && <p className="mt-1.5 text-xs font-bold text-blue-600 dark:text-blue-400" dir="rtl">هيبدأ من {saturdayLabel(showDeployModal.startDate)}، لأن أسبوع البرنامج بيبدأ السبت</p>}
               </div>
             </div>
 
@@ -1760,6 +1712,8 @@ export default function PeriodizationPlanner({
                   onChange={(e) => setDeploySeasonStartDate(e.target.value)}
                   className="w-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 dark:text-white font-bold"
                 />
+                {deploySeasonStartDate && <p className="mt-1.5 text-xs font-bold text-blue-600 dark:text-blue-400" dir="rtl">هيبدأ من {saturdayLabel(deploySeasonStartDate)}، لأن أسبوع البرنامج بيبدأ السبت</p>}
+                <p className="mt-1.5 text-xs font-bold text-amber-600 dark:text-amber-400" dir="rtl">⚠️ البرامج اللي في الخطة هتتكتب مكان أي تمارين موجودة في نفس التواريخ. المراحل اللي اسم بس بتملا الأيام الفاضية ومش بتمسح حاجة.</p>
               </div>
             </div>
 

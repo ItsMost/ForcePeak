@@ -13,7 +13,8 @@ const fmt = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { weekd
  * "Today": alerts across ALL athletes + matches in the next 14 days. Read-only.
  */
 export default function TodayPanel({ open, onClose, athletes, onSelectAthlete }) {
-  const [state, setState] = useState({ loading: true, alerts: [], upcoming: [], missing: false });
+  const [state, setState] = useState({ loading: true, alerts: [], upcoming: [], missing: false, failed: false });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -30,6 +31,11 @@ export default function TodayPanel({ open, onClose, athletes, onSelectAthlete })
       ]);
       if (cancelled) return;
       const missing = [cmj, logs, events, notes].some(r => r.missing);
+      // Part of the answer missing = we cannot say "no alerts".
+      if (!missing && [cmj, logs, events, notes, workouts].some(r => r.error)) {
+        setState({ loading: false, alerts: [], upcoming: [], missing: false, failed: true });
+        return;
+      }
       const byId = Object.fromEntries((athletes || []).map(a => [a.id, a]));
       const alerts = [];
 
@@ -72,10 +78,10 @@ export default function TodayPanel({ open, onClose, athletes, onSelectAthlete })
 
       const upcoming = evs.map(e => ({ ...e, who: e.athlete_id ? byId[e.athlete_id]?.name : `مجموعة ${e.group_name}` }));
       alerts.sort((x, y) => (x.level === y.level ? 0 : x.level === 'danger' ? -1 : 1));
-      setState({ loading: false, alerts, upcoming, missing });
+      setState({ loading: false, alerts, upcoming, missing, failed: false });
     })();
     return () => { cancelled = true; };
-  }, [open, athletes]);
+  }, [open, athletes, attempt]);
 
   if (!open) return null;
   const byId = Object.fromEntries((athletes || []).map(a => [a.id, a]));
@@ -95,6 +101,11 @@ export default function TodayPanel({ open, onClose, athletes, onSelectAthlete })
             <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> بجمع التنبيهات…</p>
           ) : state.missing ? (
             <p className="rounded-xl bg-amber-50 dark:bg-amber-500/10 p-4 text-sm font-bold text-amber-700 dark:text-amber-300">الشاشة دي هتشتغل بعد تطبيق ملف الجداول الجديد.</p>
+          ) : state.failed ? (
+            <div className="rounded-xl bg-red-50 dark:bg-red-500/10 p-4 text-sm font-bold text-red-700 dark:text-red-300" role="alert">
+              <p>التنبيهات محمّلتش، فمش معروف لو فيه حاجة محتاجة تتشاف. اتأكد من النت.</p>
+              <button type="button" onClick={() => setAttempt(n => n + 1)} className="mt-3 rounded-full bg-red-600 px-4 py-2 text-xs text-white hover:bg-red-700">جرّب تاني</button>
+            </div>
           ) : (
             <>
               <section>

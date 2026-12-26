@@ -60,6 +60,7 @@ export default function MobileBottomNav({
       setShowLibrary(false);
       setCurrentView('dashboard');
     } else if (tab === 'library') {
+      if (currentView === 'dashboard') setCurrentView('planner'); // the library lives in the planner
       setShowLibrary(true);
     } else if (tab === 'stats') {
       onShowStats();
@@ -74,7 +75,7 @@ export default function MobileBottomNav({
       <nav
         aria-label="Mobile Navigation"
         data-compact={compact}
-        className="tabbar glass fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] z-[80] md:hidden rounded-full p-1.5 print:hidden select-none"
+        className="tabbar glass fixed left-1/2 -translate-x-1/2 bottom-[calc(var(--sab)+12px)] z-[80] md:hidden rounded-full p-1.5 print:hidden select-none"
       >
         <div className="relative grid grid-cols-5">
           <span

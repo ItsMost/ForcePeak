@@ -135,7 +135,7 @@ export default function Header({
   };
 
   return (
-    <header className={`glass sticky top-[calc(env(safe-area-inset-top,0px)+8px)] md:top-3 ${showMobileAthleteSheet ? 'z-[90]' : 'z-40'} mx-2 mt-2 md:mx-3 md:mt-3 h-14 px-2.5 md:px-4 rounded-full flex items-center justify-between print:hidden font-sans`}>
+    <header className={`glass sticky top-[calc(var(--sat)+8px)] md:top-3 ${showMobileAthleteSheet ? 'z-[90]' : 'z-40'} mx-2 mt-2 md:mx-3 md:mt-3 h-14 px-2.5 md:px-4 rounded-full flex items-center justify-between print:hidden font-sans`}>
       
       {/* 📱 Mobile-Specific Single-Row Header */}
       <div className="flex md:hidden items-center justify-between w-full gap-1.5">
@@ -281,7 +281,6 @@ export default function Header({
                 value={mobileSheetTab === 'athletes' ? athleteSearch : blockSearch}
                 onChange={(e) => mobileSheetTab === 'athletes' ? setAthleteSearch(e.target.value) : setBlockSearch(e.target.value)}
                 className="w-full pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs outline-none focus:ring-2 focus:ring-orange-500 font-bold dark:text-white"
-                autoFocus
               />
             </div>
 
